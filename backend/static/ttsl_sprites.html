@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inclusave Echo Alert — Live Spritesheet Web App (S01–S12)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 18% 0%, #24144a 0%, #0d0a1a 55%, #070510 100%);
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      height: 52px;
+      padding: 0 18px;
+      border-bottom: 1px solid rgba(167, 139, 250, 0.25);
+      background: rgba(16, 11, 34, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { font-weight: 800; font-size: 14px; color: #fff; }
+    .sub { font-size: 11px; color: #c4b5fd; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 16px;
+      overflow-x: auto;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(12, 8, 25, 0.9);
+    }
+    .tab {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: linear-gradient(90deg, #7c3aed, #c026d3);
+      border-color: #c4b5fd;
+      color: #fff;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 24px;
+      padding: 24px;
+      flex-wrap: wrap;
+    }
+    .phone {
+      position: relative;
+      width: 360px;
+      height: 640px;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 3px solid #37286a;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      background-size: cover;
+      background-position: center;
+      flex-shrink: 0;
+    }
+    .sprite-img {
+      position: absolute;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+    .sprite-img:hover { transform: scale(1.02); filter: brightness(1.08); }
+    .sprite-img img { width: 100%; height: 100%; object-fit: fill; display: block; }
+    .sprite-txt { position: absolute; pointer-events: auto; cursor: pointer; }
+    .info-card {
+      width: 340px;
+      border-radius: 16px;
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      background: rgba(18, 13, 38, 0.92);
+      padding: 16px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 11px; color: #67e8f9; word-break: break-all; }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7; font-size: 11px; font-weight: 700; }
+  </style>
+  <script src="./echo_auth.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">Inclusave Echo Alert — Live Spritesheet Web App</div>
+      <div class="sub">Rendered from iteration1.db (Rounded PNG Sprites + Scalable SVG Text Sprites)</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="tab" onclick="loadDb()">↻ Sync DB</button>
+      <a class="tab active" href="http://127.0.0.1:5175/" target="_blank" style="text-decoration:none;">Open Builder ↗</a>
+    </div>
+  </header>
+  <nav id="tabs" class="tabs"></nav>
+  <main>
+    <div id="phone" class="phone"></div>
+    <aside class="info-card">
+      <div class="pill" id="screen-badge">S01</div>
+      <h3 id="screen-title" style="margin:8px 0 4px;">Loading…</h3>
+      <div id="screen-route" class="mono"></div>
+      <hr style="border:0;border-top:1px solid rgba(255,255,255,0.1);margin:12px 0;" />
+      <div style="font-weight:700;color:#c4b5fd;margin-bottom:4px;">Selected Sprite Binding</div>
+      <div id="sel-addr" class="mono">Click any sprite or SVG text on the phone</div>
+      <div id="sel-role" style="margin-top:8px;color:#e2e8f0;"></div>
+      <div id="sel-bind" style="margin-top:4px;color:#6ee7b7;" class="mono"></div>
+    </aside>
+  </main>
+  <script>
+    let db = { screens: [], images: [], texts: [] };
+    let activeId = 'S01';
+
+    async function loadDb() {
+      let res = location.port === '8120'
+        ? await fetch('http://127.0.0.1:5176/api/spritesheet/db')
+        : await fetch('/api/ttsl-sprites/db');
+      if (!res.ok) {
+        res = await fetch('http://127.0.0.1:5176/api/spritesheet/db');
+      }
+      db = await res.json();
+      renderTabs();
+      renderScreen();
+    }
+
+    function selectSprite(item) {
+      document.getElementById('sel-addr').textContent = item.address;
+      document.getElementById('sel-role').textContent = 'Role: ' + item.role_action;
+      document.getElementById('sel-bind').textContent = 'Binding: ' + item.data_binding;
+    }
+
+    function renderTabs() {
+      const nav = document.getElementById('tabs');
+      nav.innerHTML = '';
+      db.screens.forEach(s => {
+        const b = document.createElement('button');
+        b.className = 'tab' + (s.screen_id === activeId ? ' active' : '');
+        b.textContent = `${s.screen_id} · ${s.name}`;
+        b.onclick = () => { activeId = s.screen_id; renderTabs(); renderScreen(); };
+        nav.appendChild(b);
+      });
+    }
+
+    function renderScreen() {
+      const scr = db.screens.find(s => s.screen_id === activeId) || db.screens[0];
+      if (!scr) return;
+      document.getElementById('screen-badge').textContent = scr.screen_id;
+      document.getElementById('screen-title').textContent = scr.name;
+      document.getElementById('screen-route').textContent = scr.route;
+
+      const phone = document.getElementById('phone');
+      phone.innerHTML = '';
+      phone.style.backgroundColor = scr.bg_color || '#ffffff';
+      phone.style.backgroundImage = scr.bg_asset ? `url('/assets/sprites/${encodeURIComponent(scr.bg_asset)}')` : 'none';
+
+      db.images.filter(i => i.screen_id === scr.screen_id).forEach(sp => {
+        const div = document.createElement('div');
+        div.className = 'sprite-img';
+        div.style.left = sp.x + 'px';
+        div.style.top = sp.y + 'px';
+        div.style.width = sp.w + 'px';
+        div.style.height = sp.h + 'px';
+        div.style.borderRadius = (sp.rx || 0) + 'px';
+        div.style.zIndex = sp.z_index ?? 10;
+        const img = document.createElement('img');
+        img.src = `/assets/sprites/${encodeURIComponent(sp.file_path)}`;
+        img.alt = sp.name;
+        img.style.borderRadius = (sp.rx || 0) + 'px';
+        div.appendChild(img);
+        div.onclick = () => selectSprite(sp);
+        phone.appendChild(div);
+      });
+
+      db.texts.filter(t => t.screen_id === scr.screen_id).forEach(tx => {
+        const div = document.createElement('div');
+        div.className = 'sprite-txt';
+        div.style.left = tx.x + 'px';
+        div.style.top = tx.y + 'px';
+        div.style.width = tx.w + 'px';
+        div.style.height = tx.h + 'px';
+        div.style.zIndex = tx.z_index ?? 30;
+        div.innerHTML = tx.svg_markup;
+        div.onclick = () => selectSprite(tx);
+        phone.appendChild(div);
+      });
+    }
+
+    loadDb();
+  </script>
+</body>
+</html>

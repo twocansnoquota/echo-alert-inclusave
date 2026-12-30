@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#1e293b"/>
+  <rect x="70" y="55" width="500" height="210" rx="8" fill="#064e3b" stroke="#94a3b8" stroke-width="8"/>
+  <text x="110" y="135" fill="#f8fafc" font-size="36" font-family="sans-serif" font-weight="bold">TSL Classroom</text>
+  <rect y="275" width="640" height="85" fill="#78350f"/>
+</svg>

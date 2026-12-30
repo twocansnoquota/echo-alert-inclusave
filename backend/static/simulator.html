@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Echo Alert × Inclusave — Live Simulation &amp; Stress-Test Console</title>
+  <style>
+    :root {
+      --bg: #050d18; --panel: #0b1829; --card: #102238; --border: #234060;
+      --text: #e2e8f0; --muted: #94a3b8; --teal: #14b8a6; --sky: #38bdf8;
+      --amber: #f59e0b; --red: #dc2626; --green: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 18px; background: #081322; border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 1.05rem; letter-spacing: -0.01em; }
+    header .sub { font-size: 0.76rem; color: var(--muted); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      background: #0f2942; border: 1px solid var(--border); color: #bae6fd;
+    }
+    .pill.live { border-color: var(--teal); color: #5eead4; }
+    .pill.emerg { border-color: var(--red); background: #450a0a; color: #fecaca; }
+    .layout {
+      display: grid; grid-template-columns: 1fr 410px; gap: 14px;
+      padding: 14px; max-width: 1520px; margin: 0 auto;
+    }
+    @media (max-width: 1060px) { .layout { grid-template-columns: 1fr; } }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; align-content: start; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .card h2 { margin: 0; font-size: 0.9rem; color: #f8fafc; display: flex; align-items: center; justify-content: space-between; }
+    .card p { margin: 0; font-size: 0.75rem; color: var(--muted); line-height: 1.35; }
+    .row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    input, select, textarea {
+      width: 100%; background: #071321; color: var(--text); border: 1px solid #2b4c6b;
+      border-radius: 7px; padding: 7px 9px; font-size: 0.78rem;
+    }
+    button {
+      background: #14304d; color: #f8fafc; border: 1px solid #2e557c; border-radius: 7px;
+      padding: 7px 11px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    button:hover { background: #1a3f66; border-color: var(--sky); }
+    button.teal { background: #0f766e; border-color: #2dd4bf; }
+    button.teal:hover { background: #0d9488; }
+    button.amber { background: #92400e; border-color: #f59e0b; }
+    button.danger { background: #991b1b; border-color: #ef4444; }
+    button.danger:hover { background: #b91c1c; }
+    .log-box {
+      background: #040a12; border: 1px solid #1e3550; border-radius: 8px; padding: 8px;
+      font-family: Consolas, monospace; font-size: 0.7rem; height: 185px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .log-line { border-left: 3px solid var(--sky); padding-left: 6px; word-break: break-word; }
+    .log-line.ok { border-color: var(--green); color: #a7f3d0; }
+    .log-line.err { border-color: var(--red); color: #fecaca; }
+    .log-line.sse { border-color: var(--teal); color: #99f6e4; }
+    .preview-col { display: flex; flex-direction: column; gap: 10px; }
+    .phone-wrap {
+      background: #081322; border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    iframe#sim-phone {
+      width: 100%; height: 640px; border: 1px solid #274464; border-radius: 12px; background: #020812;
+    }
+    .badge-pass { background: #064e3b; color: #6ee7b7; padding: 2px 7px; border-radius: 99px; font-size: 0.68rem; font-weight: 800; }
+    .badge-fail { background: #7f1d1d; color: #fecaca; padding: 2px 7px; border-radius: 99px; font-size: 0.68rem; font-weight: 800; }
+    .test-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; padding: 4px 6px; background: #071321; border-radius: 6px; }
+  </style>
+  <script>window.ECHO_STAFF_SHIM = true;</script>
+  <script src="./echo_auth.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Echo Alert × Inclusave — Live Simulation &amp; Stress-Test Console</h1>
+      <div class="sub">Real backend endpoints, live SSE wiretap, acoustic tone generator for mic testing, and adversarial probes</div>
+    </div>
+    <div class="row">
+      <span id="sse-status" class="pill">SSE: Connecting...</span>
+      <span id="alert-state-pill" class="pill">Alert: Checking...</span>
+      <a href="/" target="_blank" style="color:#7dd3fc;font-size:0.78rem;font-weight:700;text-decoration:none">Open Mobile App ↗</a>
+      <a href="/studio" target="_blank" style="color:#5eead4;font-size:0.78rem;font-weight:700;text-decoration:none">Open CMS Studio ↗</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="grid-cards">
+
+      <!-- 1. Emergency Alert Lifecycle -->
+      <section class="card">
+        <h2><span>1. Emergency Alert Lifecycle (BC-2)</span><span class="pill" style="font-size:0.65rem">Real SSE Push</span></h2>
+        <p>Publish a verified SIMULATED emergency alert as <code>SUPERVISOR</code> and watch the mobile preview switch from calm slate to emergency red in &lt;1s, then cancel it back to All-Clear.</p>
+        <select id="sim-preset">
+          <option value="flood">T4 Extreme — Caroni River Basin Flash Flood</option>
+          <option value="storm">T3 Severe — Tropical Wave Storm Surge (East Coast)</option>
+          <option value="landslide">T2 Moderate — Southern Main Rd Landslide Advisory</option>
+        </select>
+        <input id="sim-alert-title" value="Flash Flood Emergency — Caroni Basin" placeholder="Alert title" />
+        <input id="sim-alert-action" value="Move to higher ground immediately. Avoid flooded bridges." placeholder="Action guidance" />
+        <div class="row">
+          <button type="button" class="danger" id="btn-fire-alert" style="flex:1">Publish Verified Alert</button>
+          <button type="button" class="teal" id="btn-cancel-alert" style="flex:1">Cancel / All-Clear</button>
+        </div>
+      </section>
+
+      <!-- 2. Real Acoustic Ambient Sound Tone Generator -->
+      <section class="card">
+        <h2><span>2. Acoustic Sound Generator (Real Mic Test)</span><span class="pill" style="font-size:0.65rem">Web Audio DSP</span></h2>
+        <p>Emits real acoustic tones from your PC speakers so you can test the <strong>Android phone's</strong> or <strong>Web Ambient Sound Listener</strong> live via microphone (3.5s burst).</p>
+        <div class="row">
+          <button type="button" class="amber" onclick="emitTone('smoke')">Emit 3180 Hz Smoke Alarm</button>
+          <button type="button" class="amber" onclick="emitTone('siren')">Emit Sweeping Siren</button>
+          <button type="button" onclick="emitTone('horn')">Emit 440 Hz Horn</button>
+          <button type="button" onclick="emitTone('doorbell')">Emit Doorbell Chime</button>
+          <button type="button" onclick="stopTone()">Stop Audio</button>
+        </div>
+        <div id="tone-status" style="font-size:0.72rem;color:#5eead4">Audio generator idle.</div>
+      </section>
+
+      <!-- 3. Remote Fleet & CMS Config Push -->
+      <section class="card">
+        <h2><span>3. Remote Fleet &amp; CMS Config Push</span><span id="fleet-count" class="pill" style="font-size:0.65rem">0 devices</span></h2>
+        <p>Simulate multiple remote Android &amp; Web app instances registering from different parishes, then push a live remote config / stream URL override via SSE.</p>
+        <div class="row">
+          <button type="button" class="teal" id="btn-spawn-fleet">Register 3 Virtual Devices</button>
+          <button type="button" id="btn-refresh-fleet">Refresh Fleet</button>
+        </div>
+        <input id="sim-rc-url" placeholder="Stream URL override (e.g. https://streams.inclusave.tt/live)" />
+        <input id="sim-rc-msg" placeholder="Broadcast banner (e.g. TSL channel 2 active)" />
+        <button type="button" class="teal" id="btn-push-rc">Push Remote Config via SSE</button>
+        <div id="fleet-list" style="font-size:0.7rem;color:#94a3b8;max-height:70px;overflow:auto"></div>
+      </section>
+
+      <!-- 4. Two-Way SOS & Responder Loop -->
+      <section class="card">
+        <h2><span>4. Two-Way SOS &amp; Responder Loop</span><span id="sos-count" class="pill" style="font-size:0.65rem">0 SOS</span></h2>
+        <p>Test citizen SOS / <code>I_AM_SAFE</code> submission and authenticated Responder replies against the real SQLite database.</p>
+        <div class="row">
+          <select id="sim-sos-type" style="flex:1">
+            <option value="TRAPPED_FLOOD">TRAPPED_FLOOD</option>
+            <option value="MEDICAL_NEED">MEDICAL_NEED</option>
+            <option value="I_AM_SAFE">I_AM_SAFE Check-in</option>
+          </select>
+          <input id="sim-sos-lm" style="flex:1.4" value="Arima Main Rd, 2nd Floor" placeholder="Landmark" />
+        </div>
+        <div class="row">
+          <button type="button" class="amber" id="btn-send-sos" style="flex:1">Send Citizen SOS</button>
+          <button type="button" class="teal" id="btn-reply-sos" style="flex:1">Reply as RESPONDER</button>
+        </div>
+        <div id="sos-latest" style="font-size:0.71rem;color:#cbd5e1">No SOS packet inspected yet.</div>
+      </section>
+
+      <!-- 5. Adversarial Resilience & Security Test Suite -->
+      <section class="card" style="grid-column: 1 / -1">
+        <h2>
+          <span>5. Automated Adversarial Resilience &amp; Audit Suite</span>
+          <button type="button" class="teal" id="btn-run-adv">Run All 6 Live Probes</button>
+        </h2>
+        <p>Executes live HTTP probes against the running backend to verify input validation, path/case-bypass guards, HMAC response signing, range handling, and hash-chained audit integrity.</p>
+        <div id="adv-results" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px"></div>
+      </section>
+
+      <!-- 6. Live SSE Wiretap & Event Log -->
+      <section class="card" style="grid-column: 1 / -1">
+        <h2>
+          <span>6. Live SSE Wiretap &amp; Simulation Telemetry</span>
+          <button type="button" onclick="document.getElementById('sim-log').innerHTML=''">Clear Log</button>
+        </h2>
+        <div id="sim-log" class="log-box"></div>
+      </section>
+
+    </div>
+
+    <!-- Right Column: Live Embedded Mobile App Preview -->
+    <aside class="preview-col">
+      <div class="phone-wrap">
+        <div class="row" style="justify-content:space-between">
+          <strong style="font-size:0.84rem">Live Target Preview</strong>
+          <div class="row">
+            <button type="button" onclick="loadFrame('/')">Home</button>
+            <button type="button" onclick="loadFrame('/p2')">Learn</button>
+            <button type="button" onclick="loadFrame('/?tab=listener')">Listener</button>
+            <button type="button" onclick="loadFrame('/alerts-hub')">Alerts Hub</button>
+          </div>
+        </div>
+        <iframe id="sim-phone" src="/" title="Echo Alert Live Mobile Preview"></iframe>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const logEl = document.getElementById("sim-log");
+    function addLog(msg, cls = "") {
+      const d = document.createElement("div");
+      d.className = "log-line " + cls;
+      d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      logEl.prepend(d);
+    }
+    window.loadFrame = (url) => {
+      document.getElementById("sim-phone").src = url;
+      addLog(`Switched live preview iframe → ${url}`);
+    };
+
+    async function getRoleToken(role) {
+      const r = await fetch("/v1/auth/demo-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actor_id: `sim-${role.toLowerCase()}`, role, mode: "SIMULATED" }),
+      });
+      const d = await r.json();
+      return d.token;
+    }
+
+    async function refreshAlertPill() {
+      try {
+        const r = await fetch("/v1/wrapper/home");
+        const d = await r.json();
+        const pill = document.getElementById("alert-state-pill");
+        if (d.active_notice) {
+          pill.className = "pill emerg";
+          pill.textContent = `ACTIVE T${d.active_notice.tier}: ${escHtml(d.active_notice.title.slice(0, 28))}`;
+          window._activeAlertId = d.active_notice.id;
+        } else {
+          pill.className = "pill live";
+          pill.textContent = "Alert: Calm Standby";
+          window._activeAlertId = null;
+        }
+      } catch {}
+    }
+
+    // Presets
+    const PRESETS = {
+      flood: { tier: 4, title: "Flash Flood Emergency — Caroni Basin", action: "Move to higher ground immediately. Avoid flooded bridges.", region: "Caroni / Port of Spain", icon: "flood" },
+      storm: { tier: 3, title: "Severe Tropical Wave — East Coast", action: "Secure loose items and shelter indoors away from windows.", region: "Mayaro / Sangre Grande", icon: "cyclone" },
+      landslide: { tier: 2, title: "Road Advisory — Southern Main Rd", action: "Use Penal-Siparia bypass; road crew clearing debris.", region: "Guapo / Point Fortin", icon: "flood" },
+    };
+    document.getElementById("sim-preset").addEventListener("change", (e) => {
+      const p = PRESETS[e.target.value] || PRESETS.flood;
+      document.getElementById("sim-alert-title").value = p.title;
+      document.getElementById("sim-alert-action").value = p.action;
+    });
+
+    document.getElementById("btn-fire-alert").addEventListener("click", async () => {
+      const p = PRESETS[document.getElementById("sim-preset").value] || PRESETS.flood;
+      const tok = await getRoleToken("SUPERVISOR");
+      const r = await fetch("/v1/alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({
+          title: document.getElementById("sim-alert-title").value.trim() || p.title,
+          action_text: document.getElementById("sim-alert-action").value.trim() || p.action,
+          severity_tier: p.tier,
+          region: p.region,
+          category_icon: p.icon,
+        }),
+      });
+      const d = await r.json();
+      addLog(r.ok ? `Published alert ${d.alert_id} (HTTP ${r.status})` : `Publish failed: ${d.detail}`, r.ok ? "ok" : "err");
+      refreshAlertPill();
+    });
+
+    document.getElementById("btn-cancel-alert").addEventListener("click", async () => {
+      await refreshAlertPill();
+      if (!window._activeAlertId) { addLog("No active alert to cancel."); return; }
+      const tok = await getRoleToken("SUPERVISOR");
+      const r = await fetch(`/v1/alerts/${window._activeAlertId}/cancel`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+      });
+      addLog(r.ok ? `Cancelled alert ${window._activeAlertId} — Calm Standby restored` : `Cancel failed (${r.status})`, r.ok ? "ok" : "err");
+      refreshAlertPill();
+    });
+
+    // Real Acoustic Tone Generator (Web Audio API)
+    let _audioCtx = null, _osc = null, _timer = null;
+    window.stopTone = () => {
+      if (_timer) { clearInterval(_timer); _timer = null; }
+      if (_osc) { try { _osc.stop(); } catch {} _osc = null; }
+      if (_audioCtx) { try { _audioCtx.close(); } catch {} _audioCtx = null; }
+      document.getElementById("tone-status").textContent = "Audio generator idle.";
+    };
+    window.emitTone = (kind) => {
+      stopTone();
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      gain.gain.value = 0.25;
+      _audioCtx = ctx; _osc = osc;
+      if (kind === "smoke") {
+        osc.type = "square"; osc.frequency.value = 3180;
+        let on = true;
+        _timer = setInterval(() => { on = !on; gain.gain.value = on ? 0.28 : 0.0; }, 320);
+        document.getElementById("tone-status").textContent = "Emitting 3180 Hz pulsed Smoke Alarm (3.5s)...";
+      } else if (kind === "siren") {
+        osc.type = "sawtooth"; osc.frequency.value = 750;
+        let up = true;
+        _timer = setInterval(() => {
+          osc.frequency.linearRampToValueAtTime(up ? 1450 : 700, ctx.currentTime + 0.55);
+          up = !up;
+        }, 600);
+        document.getElementById("tone-status").textContent = "Emitting 700–1450 Hz sweeping Emergency Siren (3.5s)...";
+      } else if (kind === "horn") {
+        osc.type = "sawtooth"; osc.frequency.value = 440;
+        document.getElementById("tone-status").textContent = "Emitting 440 Hz Vehicle Horn (3.5s)...";
+      } else {
+        osc.type = "sine"; osc.frequency.value = 880;
+        setTimeout(() => { if (_osc) _osc.frequency.value = 660; }, 450);
+        document.getElementById("tone-status").textContent = "Emitting Doorbell Chime (1.5s)...";
+      }
+      osc.start();
+      addLog(`Acoustic generator emitted '${kind}' tone for physical mic / Ambient Listener test`, "ok");
+      setTimeout(stopTone, kind === "doorbell" ? 1500 : 3500);
+    };
+
+    // Fleet & Remote Config
+    async function refreshFleet() {
+      const tok = await getRoleToken("CMS_ADMIN");
+      const r = await fetch("/v1/devices", { headers: { Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" } });
+      if (!r.ok) return;
+      const d = await r.json();
+      document.getElementById("fleet-count").textContent = `${d.count} devices`;
+      document.getElementById("fleet-list").innerHTML = (d.items || []).map((x) => `<div>• <strong>${escHtml(x.device_id)}</strong> (${escHtml(x.platform)}) — ${escHtml(x.parish)}</div>`).join("");
+    }
+    document.getElementById("btn-refresh-fleet").addEventListener("click", refreshFleet);
+    document.getElementById("btn-spawn-fleet").addEventListener("click", async () => {
+      const virtuals = [
+        { device_id: "sim-and-pos-01", platform: "android", parish: "Port of Spain" },
+        { device_id: "sim-and-sfo-02", platform: "android", parish: "San Fernando" },
+        { device_id: "sim-web-tbg-03", platform: "web", parish: "Scarborough, Tobago" },
+      ];
+      for (const v of virtuals) {
+        await fetch("/v1/devices/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Echo-Mode": "SIMULATED" },
+          body: JSON.stringify({ ...v, app_version: "1.2.0-sim" }),
+        });
+      }
+      addLog("Registered 3 virtual remote devices across Port of Spain, San Fernando & Tobago", "ok");
+      refreshFleet();
+    });
+    document.getElementById("btn-push-rc").addEventListener("click", async () => {
+      const tok = await getRoleToken("CMS_ADMIN");
+      const r = await fetch("/v1/cms/remote-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({
+          stream_base_url: document.getElementById("sim-rc-url").value.trim(),
+          emergency_broadcast_msg: document.getElementById("sim-rc-msg").value.trim(),
+        }),
+      });
+      const d = await r.json();
+      addLog(r.ok ? `Remote config pushed to ${d.pushed_clients} live SSE client(s)` : `Push failed: ${d.detail}`, r.ok ? "ok" : "err");
+    });
+
+    // SOS Loop
+    let latestSosId = null;
+    async function refreshSos() {
+      const r = await fetch("/v1/sos");
+      if (!r.ok) return;
+      const d = await r.json();
+      const items = d.items || [];
+      document.getElementById("sos-count").textContent = `${items.length} SOS`;
+      if (items.length) {
+        latestSosId = items[0].sos_id;
+        document.getElementById("sos-latest").textContent = `Latest: [${items[0].state}] ${items[0].need_type} @ ${items[0].landmark_text}`;
+      }
+    }
+    document.getElementById("btn-send-sos").addEventListener("click", async () => {
+      const r = await fetch("/v1/sos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({
+          need_type: document.getElementById("sim-sos-type").value,
+          landmark_text: document.getElementById("sim-sos-lm").value,
+          notify_family: true,
+        }),
+      });
+      const d = await r.json();
+      addLog(r.ok ? `SOS submitted (${d.sos_id || "ok"})` : `SOS error: ${d.detail}`, r.ok ? "ok" : "err");
+      refreshSos();
+    });
+    document.getElementById("btn-reply-sos").addEventListener("click", async () => {
+      await refreshSos();
+      if (!latestSosId) { addLog("No SOS packet to reply to."); return; }
+      const tok = await getRoleToken("RESPONDER");
+      const r = await fetch(`/v1/responder/sos/${latestSosId}/reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({ reply_text: "Rescue unit dispatched — stay visible.", target_state: "ACKNOWLEDGED" }),
+      });
+      addLog(r.ok ? `Responder acknowledged SOS ${latestSosId}` : `Responder reply failed (${r.status})`, r.ok ? "ok" : "err");
+      refreshSos();
+    });
+
+    // Automated Adversarial Test Suite
+    document.getElementById("btn-run-adv").addEventListener("click", async () => {
+      const out = document.getElementById("adv-results");
+      out.innerHTML = "";
+      const probes = [
+        {
+          name: "Malformed JSON → 400 ERR_BAD_JSON",
+          run: async () => (await fetch("/v1/sos", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{bad-json" })).status === 400,
+        },
+        {
+          name: "Case-Bypass Stream Block (/Assets/Streams/) → 403",
+          run: async () => (await fetch("/Assets/Streams/test.mp4")).status === 403,
+        },
+        {
+          name: "Invalid Auth Mode → 403 ERR_AUTH_DENIED",
+          run: async () => (await fetch("/v1/auth/demo-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "INVALID" }) })).status === 403,
+        },
+        {
+          name: "HMAC Signature Header (X-Echo-Signature)",
+          run: async () => Boolean((await fetch("/v1/wrapper/home")).headers.get("X-Echo-Signature")),
+        },
+        {
+          name: "Hash-Chained Audit Log Integrity (/v1/audit/verify)",
+          run: async () => { const d = await (await fetch("/v1/audit/verify")).json(); return Boolean(d.ok || d.valid); },
+        },
+        {
+          name: "Invalid Byte Range → 416",
+          run: async () => {
+            const h = await (await fetch("/v1/wrapper/home")).json();
+            const vUrl = (h.top_stories || []).find((s) => s.video_clip_url)?.video_clip_url;
+            if (!vUrl) return true;
+            return (await fetch(vUrl, { headers: { Range: "bytes=999999999-" } })).status === 416;
+          },
+        },
+      ];
+      let passed = 0;
+      for (const p of probes) {
+        let ok = false;
+        try { ok = await p.run(); } catch { ok = false; }
+        if (ok) passed++;
+        const row = document.createElement("div");
+        row.className = "test-row";
+        row.innerHTML = `<span>${escHtml(p.name)}</span><span class="${ok ? "badge-pass" : "badge-fail"}">${ok ? "PASS" : "FAIL"}</span>`;
+        out.appendChild(row);
+      }
+      addLog(`Adversarial Resilience Suite finished: ${passed}/${probes.length} PASSED`, passed === probes.length ? "ok" : "err");
+    });
+
+    // Live SSE Wiretap
+    (async function connectWiretap() {
+      const es = window.EchoAuth.openEventSource();
+      es.addEventListener("connected", () => {
+        const s = document.getElementById("sse-status");
+        s.className = "pill live";
+        s.textContent = "SSE: Connected Live";
+        addLog("SSE wiretap connected to /v1/events/stream", "sse");
+      });
+      ["alert_published", "alert_cancelled", "config_updated", "story_published", "conditions_updated"].forEach((evt) => {
+        es.addEventListener(evt, (e) => {
+          addLog(`SSE [${evt}]: ${e.data}`, "sse");
+          refreshAlertPill();
+        });
+      });
+      es.onerror = () => {
+        const s = document.getElementById("sse-status");
+        s.className = "pill";
+        s.textContent = "SSE: Reconnecting...";
+      };
+    })();
+
+    refreshAlertPill();
+    refreshFleet();
+    refreshSos();
+  </script>
+</body>
+</html>

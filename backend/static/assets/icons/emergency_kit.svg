@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="kitRedGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EF233C"/>
+      <stop offset="100%" stop-color="#B91C1C"/>
+    </linearGradient>
+  </defs>
+  <path d="M45 35 V23 C45 16 49 14 56 14 H72 C79 14 83 16 83 23 V35" stroke="#B91C1C" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <rect x="16" y="34" width="96" height="74" rx="15" fill="url(#kitRedGrad)"/>
+  <path d="M64 51 V91 M44 71 H84" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+</svg>

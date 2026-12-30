@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inclusave Studio HUD — Editorial &amp; Media CMS</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #071321; color: #fff; display: flex; flex-direction: column; min-height: 100vh; }
+    .hud-top { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1.25rem; background: #040b14; border-bottom: 2px solid #29BFFF; }
+    .hud-grid { flex: 1; display: grid; grid-template-columns: 300px 1fr 340px; gap: 1rem; padding: 1rem; }
+    @media (max-width: 1024px) { .hud-grid { grid-template-columns: 1fr; } }
+    .pane { background: #10263A; border: 1px solid #2b4c6b; border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+    input, textarea, select { width: 100%; padding: 0.55rem; background: #071321; color: #fff; border: 1px solid #93C2DE; border-radius: 6px; margin-top: 4px; }
+    button { min-height: 44px; padding: 0.5rem 0.9rem; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; background: #0284c7; color: #fff; }
+    button.red { background: #DF141B; }
+    .badge { display: inline-block; background: #071321; border: 1px solid #29BFFF; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; }
+    #hud-stories { overflow-wrap: anywhere; word-break: break-word; }
+    .preview-box { width: 340px; margin: 0 auto; border: 6px solid #1e293b; border-radius: 22px; background: #071321; padding: 0.75rem; }
+  </style>
+  <script>window.ECHO_STAFF_SHIM = true;</script>
+  <script src="./echo_auth.js"></script>
+</head>
+<body>
+  <header class="hud-top">
+    <div><strong>INCLUSAVE EDITORIAL STUDIO</strong> <span class="badge">LIVE NEWS &amp; ACCESSIBILITY CMS</span></div>
+    <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
+      <a href="./alerts_hub.html" style="color:#7dd3fc;font-weight:700;text-decoration:none">Alerts Hub &rarr;</a>
+      <a href="./p2.html" style="color:#c4b5fd;font-weight:700;text-decoration:none">Learn &rarr;</a>
+      <a href="./" style="color:#29BFFF;font-weight:700;text-decoration:none">Open Mobile Preview &rarr;</a>
+    </div>
+  </header>
+
+  <main class="hud-grid">
+    <!-- Left Rail -->
+    <section class="pane">
+      <h2 style="margin:0;font-size:1rem">Published Story Queue</h2>
+      <div id="hud-alert-state-badge" class="badge" style="border-color:#34d399;color:#a7f3d0">Checking live emergency status...</div>
+      <div id="hud-stories" style="display:flex;flex-direction:column;gap:0.5rem"></div>
+    </section>
+
+    <!-- Center Live Preview Canvas -->
+    <section class="pane">
+      <h2 style="margin:0;font-size:1rem">Center Canvas — Live 360dp Card Preview</h2>
+      <div class="preview-box">
+        <div style="position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden">
+          <img id="prev-img" src="/assets/hero_flood.svg" alt="Preview" style="width:100%;height:100%;object-fit:cover"/>
+          <span style="position:absolute;top:8px;left:8px;background:#DF141B;padding:2px 6px;border-radius:4px;font-size:0.7rem;font-weight:800">BREAKING</span>
+          <span style="position:absolute;top:8px;right:8px;border:2px solid #29BFFF;background:#0b2239;padding:4px 8px;border-radius:6px;font-size:0.65rem">TSL PiP</span>
+        </div>
+        <h3 id="prev-head" style="margin:0.5rem 0 0.2rem">Sample Story Headline</h3>
+        <p id="prev-sum" style="margin:0;color:#cbd5e1;font-size:0.85rem">Summary text updates live as you type in the Inspector.</p>
+      </div>
+      <p id="hud-status" style="color:#FFCD00;font-weight:700"></p>
+    </section>
+
+    <!-- Right Inspector -->
+    <section class="pane">
+      <h2 style="margin:0;font-size:1rem">Inspector, Streaming Library &amp; Categories</h2>
+      <label>Headline <input id="in-head" value="Helicopter Crew Monitors Valley Smoke &amp; Shelter Access" /></label>
+      <label>Summary <textarea id="in-sum" rows="2">Aviation and ODPM observers file live accessibility status with certified TSL signing.</textarea></label>
+      <label>Category (Customizable)
+        <select id="in-cat"></select>
+      </label>
+      <label>Streaming News Video (Protected Byte-Range MP4)
+        <select id="in-vid"></select>
+      </label>
+      <label>TSL Signer Video Track
+        <select id="in-tsl">
+          <option value="tsl-tt-unvetted-002">Pending Review Sign Track</option>
+          <option value="">None (Captions/English Only)</option>
+        </select>
+      </label>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem"><input type="checkbox" id="in-lead" checked style="width:auto"/> Lead Hero Carousel</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem"><input type="checkbox" id="in-breaking" style="width:auto"/> Breaking News (LIVE Eligible)</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem"><input type="checkbox" id="in-live-stream" style="width:auto"/> Real-Time Signed Stream (LIVE)</label>
+      </div>
+      <button type="button" id="btn-create-publish">Create &amp; Publish to Live Phone Feed</button>
+      <hr style="border-color:#2b4c6b;width:100%"/>
+      <label style="font-size:0.82rem">Edit Navbar Categories (comma-separated, fits 5 tabs cleanly):
+        <input id="in-cats-csv" value="Latest,Politics,Sports,Lifestyle,Business" />
+      </label>
+      <button type="button" id="btn-save-cats" style="background:#0f766e">Save Navbar Categories</button>
+      <hr style="border-color:#38bdf8;width:100%"/>
+      <h3 style="margin:0;font-size:0.9rem;color:#7dd3fc">Header Condition Icons (hidden until switched on)</h3>
+      <p style="margin:0;font-size:0.76rem;color:#b8c7d9">Switch on a condition to show its animated icon in the app header, between the logo and the search icon. Weather: rain, wind, lightning, hot spell, Saharan dust. Also traffic and utilities.</p>
+      <div id="cond-list" style="display:flex;flex-direction:column;gap:0.4rem"></div>
+      <button type="button" id="btn-save-conds" style="background:#0369a1">Save Condition Icons</button>
+      <hr style="border-color:#DF141B;width:100%"/>
+      <h3 style="margin:0;font-size:0.9rem;color:#fca5a5">Emergency Alert Banner</h3>
+      <label style="font-size:0.8rem">Alert Category Icon
+        <select id="al-cat-icon">
+          <option value="flood">Flood Emergency (Hazard + Waves + Signal)</option>
+          <option value="cyclone">Tropical Cyclone / Hurricane</option>
+          <option value="landslide">Landslide / Slope Hazard</option>
+          <option value="fire">Wildfire / Structural Fire</option>
+          <option value="utility">Utility / Grid Emergency</option>
+          <option value="tsunami">Coastal Surge / Tsunami</option>
+          <option value="general">General Public Safety Alert</option>
+        </select>
+      </label>
+      <label style="font-size:0.8rem">Alert Heading (Extra Bold)
+        <input id="al-title" value="Flood Emergency - T3" />
+      </label>
+      <label style="font-size:0.8rem">Supporting Line (Medium)
+        <input id="al-region" value="Heavy Rainfall - Regions 3, 4, 5" />
+      </label>
+      <label style="font-size:0.8rem">Action Guidance
+        <input id="al-action" value="Move to higher ground immediately. Do NOT walk or drive through floodwaters." />
+      </label>
+      <button type="button" id="btn-update-alert-banner" class="red">Update Live Alert Banner</button>
+
+      <hr style="border-color:#29BFFF;width:100%"/>
+      <h3 style="margin:0;font-size:0.9rem;color:#93c5fd">Echo Alert Screen Activity &amp; Action Buttons</h3>
+      <label style="font-size:0.8rem">Linked News Item Below Banner
+        <select id="ap-link-mode">
+          <option value="AUTO">Auto-Link Latest Breaking / Emergency News</option>
+          <option value="SPECIFIC">Pin Specific Published News Item</option>
+          <option value="NONE">Hide News Card Until Item Available</option>
+        </select>
+      </label>
+      <label id="ap-story-wrap" style="font-size:0.8rem;display:none">Pinned News Story
+        <select id="ap-link-story"></select>
+      </label>
+      <label style="font-size:0.8rem">Fallback TSL Alert Video (When No News Linked)
+        <select id="ap-def-vid"></select>
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem">
+        <label style="font-size:0.78rem">SOS Button Label
+          <input id="ap-sos-lbl" value="Two-Way SOS (Screen B)" />
+        </label>
+        <label style="font-size:0.78rem">Close Button Label
+          <input id="ap-cls-lbl" value="Close" />
+        </label>
+      </div>
+      <div id="ap-actions-editor" style="display:flex;flex-direction:column;gap:0.55rem"></div>
+      <button type="button" id="btn-save-alert-panel" style="background:#0284c7">Save Echo Alert Screen Config</button>
+
+      <hr style="border-color:#f59e0b;width:100%"/>
+      <h3 style="margin:0;font-size:0.9rem;color:#fde68a">&#9888; Deaf Panel Caption-Sync Review Queue (<span id="panel-rev-cnt">0</span>)</h3>
+      <p style="margin:0;font-size:0.74rem;color:#cbd5e1">Unsigned caption cues flagged with provenance ("no caption survives unless duly signed").</p>
+      <div style="background:#071525;border:1px solid #38bdf8;border-radius:8px;padding:0.55rem;display:flex;flex-direction:column;gap:0.4rem">
+        <strong style="font-size:0.8rem;color:#7dd3fc">&#9889; Open-Source Auto-Sync Pipeline (Whisper + MediaPipe Pose + DTW + VLM)</strong>
+        <div style="display:grid;grid-template-columns:1fr 96px;gap:0.35rem">
+          <select id="sync-story-sel" style="font-size:0.78rem"></select>
+          <select id="sync-lang-sel" style="font-size:0.78rem">
+            <option value="TSL" selected>TSL</option>
+            <option value="TTSL">TTSL</option>
+            <option value="ASL">ASL</option>
+            <option value="BSL">BSL</option>
+            <option value="ISL">ISL</option>
+          </select>
+        </div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.74rem;color:#e2e8f0">
+          <input type="checkbox" id="sync-use-ollama" style="width:auto" />
+          Use Local Ollama <code>qwen2.5vl:7b</code> for Right-Side Signer Auto-Caption &amp; Gloss
+        </label>
+        <button type="button" id="btn-run-autosync" style="background:#0284c7;font-size:0.78rem;padding:0.45rem 0.7rem">&#9889; Run Auto-Sync on Selected Story</button>
+      </div>
+      <div id="panel-review-list" style="display:flex;flex-direction:column;gap:0.45rem"></div>
+
+      <hr style="border-color:#14b8a6;width:100%"/>
+      <h3 style="margin:0;font-size:0.9rem;color:#5eead4">&#128225; Remote Devices &amp; Production Config Push (<span id="cms-dev-cnt">0</span> connected)</h3>
+      <p style="margin:0;font-size:0.74rem;color:#cbd5e1">Securely push stream link overrides, broadcast updates, and emergency cancellations to all remote Echo Alert app instances in real time via SSE.</p>
+      <div style="background:#071525;border:1px solid #14b8a6;border-radius:8px;padding:0.55rem;display:flex;flex-direction:column;gap:0.45rem">
+        <label style="font-size:0.76rem">Remote Stream Base URL Override
+          <input id="rc-stream-base" placeholder="https://streams.inclusave.tt/live" />
+        </label>
+        <label style="font-size:0.76rem">Remote Broadcast Message (Optional)
+          <input id="rc-broadcast" placeholder="All TSL signer channels operating normally." />
+        </label>
+        <div style="display:flex;gap:0.4rem">
+          <button type="button" id="btn-push-remote-cfg" style="background:#0f766e;flex:1;font-size:0.78rem">Push Remote Config to Devices</button>
+          <button type="button" id="btn-cancel-active-alert" style="background:#334155;font-size:0.78rem">Cancel Active Alert</button>
+        </div>
+        <div id="cms-devices-list" style="font-size:0.72rem;color:#94a3b8"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = window.location.pathname.startsWith("/echo-alert") ? "/echo-alert" : "";
+    const api = (p) => (p.startsWith("/") && API_BASE && !p.startsWith(API_BASE + "/")) ? API_BASE + p : p;
+    let editorTok = null;
+    let mediaList = [];
+    async function ensureTok() {
+      if (editorTok) return editorTok;
+      const r = await fetch(api("/v1/auth/demo-token"), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actor_id: "chief-editor-01", role: "CHIEF_EDITOR", mode: "SIMULATED" })
+      });
+      editorTok = (await r.json()).token;
+      return editorTok;
+    }
+
+    async function loadCatalogAndCategories() {
+      const r = await fetch(api("/v1/cms/media"));
+      const d = await r.json();
+      mediaList = d.media || [];
+      const catSel = document.getElementById("in-cat");
+      const cats = d.categories || [];
+      catSel.innerHTML = cats.map((c) => `<option value="${c.slug}">${escHtml(c.label)}</option>`).join("");
+      document.getElementById("in-cats-csv").value = cats.map((c) => c.label).join(",");
+
+      const vidSel = document.getElementById("in-vid");
+      const newsVids = mediaList.filter((m) => m.media_role === "NEWS_VIDEO");
+      vidSel.innerHTML = `<option value="">Poster Image Only (No Video)</option>` +
+        newsVids.map((m) => `<option value="${m.media_id}">${escHtml(m.title)} (${m.default_category})</option>`).join("");
+
+      const tslSel = document.getElementById("in-tsl");
+      const tslVids = mediaList.filter((m) => m.media_role === "TSL_SIGN_VIDEO" || m.media_role === "ALERT_SIGN_VIDEO");
+      tslSel.innerHTML = tslVids.map((m) => `<option value="${m.media_id}">${escHtml(m.title)} [DEAF_PANEL_APPROVED]</option>`).join("") +
+        `<option value="tsl-tt-unvetted-002">tsl-tt-unvetted-002 (DRAFT_UNVETTED — Blocked at Publish)</option>` +
+        `<option value="">None (Fail-Closed Captions/English Fallback)</option>`;
+    }
+
+    async function loadQueue() {
+      const tok = await ensureTok();
+      const r = await fetch(api("/v1/cms/stories"), { headers: { Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" } });
+      const d = await r.json();
+      document.getElementById("hud-stories").innerHTML = d.stories.map((s) => `
+        <div style="background:#071321;padding:0.5rem;border-radius:6px;border:1px solid #335575">
+          <span class="badge">${s.lifecycle_state}</span> <span class="badge">${s.category_slug}</span>
+          ${(s.is_breaking || s.is_live_stream) ? '<span class="badge" style="border-color:#10b981;color:#6ee7b7">LIVE</span>' : ''}
+          <div style="font-weight:700;font-size:0.82rem;margin-top:4px">${escHtml(s.headline)}</div>
+          ${s.video_clip_url ? `<div style="font-size:0.7rem;color:#93C2DE">${s.video_clip_url}</div>` : ''}
+          <div style="display:flex;gap:6px;margin-top:4px">
+            ${s.lifecycle_state === "PUBLISHED" ? `<button style="background:#334155;min-height:30px;font-size:0.72rem" onclick="takedown('${s.story_id}', ${s.revision_seq})">Takedown</button>` : ""}
+            ${s.lifecycle_state === "A11Y_REVIEW" ? `<button style="background:#0f766e;min-height:30px;font-size:0.72rem" onclick="approvePublish('${s.story_id}', ${s.revision_seq})">Approve &amp; Publish</button>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.takedown = async (id, rev) => {
+      const tok = await ensureTok();
+      await fetch(api(`/v1/cms/stories/${id}/transition`), {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({ expected_revision_seq: rev, action: "EMERGENCY_TAKEDOWN", reason: "HUD takedown" })
+      });
+      loadQueue();
+    };
+
+    document.getElementById("in-head").addEventListener("input", (e) => document.getElementById("prev-head").textContent = e.target.value);
+    document.getElementById("in-sum").addEventListener("input", (e) => document.getElementById("prev-sum").textContent = e.target.value);
+
+    document.getElementById("btn-save-cats").addEventListener("click", async () => {
+      const tok = await ensureTok();
+      const cats = document.getElementById("in-cats-csv").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const r = await fetch(api("/v1/cms/categories"), {
+        method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({ categories: cats })
+      });
+      const d = await r.json();
+      document.getElementById("hud-status").textContent = r.ok ? `Categories saved (${d.categories.join(" | ")})!` : d.detail;
+      const btnAutoSync = document.getElementById("btn-run-autosync");
+    if (btnAutoSync) {
+      btnAutoSync.addEventListener("click", async () => {
+        const sid = document.getElementById("sync-story-sel")?.value;
+        const slang = document.getElementById("sync-lang-sel")?.value || "TSL";
+        const useVlm = Boolean(document.getElementById("sync-use-ollama")?.checked);
+        const st = document.getElementById("hud-status");
+        if (!sid) return;
+        btnAutoSync.disabled = true;
+        st.textContent = `Running open-source Whisper + MediaPipe Pose${useVlm ? ' + Ollama Qwen2.5-VL' : ''} sync for ${slang}...`;
+        try {
+          const tok = await ensureTok();
+          const r = await fetch(api(`/v1/cms/sync/${sid}/auto-generate`), {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+            body: JSON.stringify({ sign_language: slang, use_ollama_vlm: useVlm, ollama_model: "qwen2.5vl:7b" }),
+          });
+          const d = await r.json();
+          st.textContent = r.ok
+            ? `Auto-Sync Complete (${d.sign_language}): ${d.gate_status} | ${d.asr_method} + ${d.segmentation_method}${d.signer_caption_method ? ' + ' + d.signer_caption_method : ''} (${(d.cues || []).length} cues, ${d.unsigned_cue_count} flagged)`
+            : `Auto-Sync Failed: ${d.detail || r.status}`;
+          loadPanelReviewQueue();
+        } finally {
+          btnAutoSync.disabled = false;
+        }
+      });
+    }
+
+    // Sync Center Canvas preview on initial load + live emergency status badge
+    (function initHudSync() {
+      const hIn = document.getElementById("in-head"), sIn = document.getElementById("in-sum");
+      const hPrev = document.getElementById("prev-head"), sPrev = document.getElementById("prev-sum");
+      if (hIn && hPrev) hPrev.textContent = hIn.value;
+      if (sIn && sPrev) sPrev.textContent = sIn.value;
+      fetch(api("/v1/wrapper/home")).then((r) => r.ok ? r.json() : null).then((d) => {
+        const b = document.getElementById("hud-alert-state-badge");
+        if (!b || !d) return;
+        if (d.active_notice && d.active_notice.title) {
+          b.style.borderColor = "#DF141B";
+          b.style.color = "#fecaca";
+          b.textContent = `Active Alert: ${d.active_notice.title}`;
+        } else {
+          b.style.borderColor = "#34d399";
+          b.style.color = "#a7f3d0";
+          b.textContent = "Network Clear — No Active Emergency";
+        }
+      }).catch(() => {});
+    })();
+
+    loadCatalogAndCategories();
+    });
+
+    document.getElementById("btn-update-alert-banner").addEventListener("click", async () => {
+      const st = document.getElementById("hud-status");
+      const tResp = await fetch(api("/v1/auth/demo-token"), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actor_id: "odpm-eoc-supervisor", role: "SUPERVISOR", mode: "SIMULATED" })
+      });
+      const supTok = (await tResp.json()).token;
+      const category_icon = document.getElementById("al-cat-icon").value;
+      const title = document.getElementById("al-title").value.trim();
+      const region = document.getElementById("al-region").value.trim();
+      const actionText = document.getElementById("al-action").value.trim();
+      const r = await fetch(api("/v1/alerts"), {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${supTok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({ severity_tier: 3, category_icon, title, region, action_text: actionText })
+      });
+      const d = await r.json();
+      st.textContent = r.ok ? `Alert Banner Updated ("${title}" / "${region}" • ${category_icon}) — Live across Public Web & Mobile!` : d.detail;
+    });
+
+    async function loadAlertPanelConfig() {
+      const r = await fetch(api("/v1/cms/alert-panel"));
+      if (!r.ok) return;
+      const d = await r.json();
+      const cfg = d.config || {};
+      const activeAl = d.active_alert || {};
+      if (activeAl.category_icon) document.getElementById("al-cat-icon").value = activeAl.category_icon;
+      if (activeAl.title) document.getElementById("al-title").value = activeAl.title;
+      if (activeAl.region) document.getElementById("al-region").value = activeAl.region;
+      if (activeAl.action_text) document.getElementById("al-action").value = activeAl.action_text;
+
+      const modeSel = document.getElementById("ap-link-mode");
+      modeSel.value = cfg.linked_story_mode || "AUTO";
+      const storyWrap = document.getElementById("ap-story-wrap");
+      storyWrap.style.display = modeSel.value === "SPECIFIC" ? "block" : "none";
+      modeSel.onchange = () => { storyWrap.style.display = modeSel.value === "SPECIFIC" ? "block" : "none"; };
+
+      const storySel = document.getElementById("ap-link-story");
+      const pubOpts = (d.published_stories || []).map((s) => `<option value="${s.story_id}">${escHtml(s.headline)}</option>`).join("");
+      storySel.innerHTML = pubOpts;
+      const syncSel = document.getElementById("sync-story-sel");
+      if (syncSel) syncSel.innerHTML = pubOpts;
+      if (cfg.linked_story_id) storySel.value = cfg.linked_story_id;
+
+      const vids = d.sign_videos || [];
+      const defVidSel = document.getElementById("ap-def-vid");
+      defVidSel.innerHTML = vids.map((v) => `<option value="${v.stream_url}">${escHtml(v.title)}</option>`).join("");
+      if (cfg.default_video_url) defVidSel.value = cfg.default_video_url;
+
+      document.getElementById("ap-sos-lbl").value = cfg.sos_button_label || "Two-Way SOS (Screen B)";
+      document.getElementById("ap-cls-lbl").value = cfg.close_button_label || "Close";
+
+      document.getElementById("ap-actions-editor").innerHTML = (d.actions || []).map((a) => `
+        <div class="ap-act-row" data-aid="${a.action_id}" style="background:#071321;border:1px solid #335575;border-radius:8px;padding:0.5rem">
+          <div style="font-size:0.75rem;color:#93c5fd;font-weight:700;margin-bottom:4px">Button: ${a.action_id}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem">
+            <input class="ap-lbl" value="${escHtml(a.label || '')}" placeholder="Label" />
+            <input class="ap-sub" value="${a.subtitle || ''}" placeholder="Subtitle (optional)" />
+          </div>
+          <div style="display:grid;grid-template-columns:110px 1fr;gap:0.35rem;margin-top:4px">
+            <select class="ap-var">
+              <option value="light" ${a.variant === 'light' ? 'selected' : ''}>Frost White</option>
+              <option value="safe_green" ${a.variant === 'safe_green' ? 'selected' : ''}>Safe Green</option>
+            </select>
+            <select class="ap-vid">${vids.map((v) => `<option value="${v.stream_url}" ${v.stream_url === a.video_url ? 'selected' : ''}>${escHtml(v.title)}</option>`).join("")}</select>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("btn-save-alert-panel").addEventListener("click", async () => {
+      const tok = await ensureTok();
+      const st = document.getElementById("hud-status");
+      const mode = document.getElementById("ap-link-mode").value;
+      const actions = Array.from(document.querySelectorAll(".ap-act-row")).map((row) => ({
+        action_id: row.dataset.aid,
+        label: row.querySelector(".ap-lbl").value,
+        subtitle: row.querySelector(".ap-sub").value,
+        variant: row.querySelector(".ap-var").value,
+        video_url: row.querySelector(".ap-vid").value,
+        visible: true,
+      }));
+      const r = await fetch(api("/v1/cms/alert-panel"), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({
+          linked_story_mode: mode,
+          linked_story_id: mode === "SPECIFIC" ? document.getElementById("ap-link-story").value : null,
+          default_video_url: document.getElementById("ap-def-vid").value,
+          sos_button_label: document.getElementById("ap-sos-lbl").value,
+          close_button_label: document.getElementById("ap-cls-lbl").value,
+          actions,
+        }),
+      });
+      const d = await r.json();
+      st.textContent = r.ok ? "Echo Alert Screen Config Saved — Live across Public Web & Android!" : (d.detail || "Save failed");
+    });
+
+    document.getElementById("btn-create-publish").addEventListener("click", async () => {
+      const tok = await ensureTok();
+      const st = document.getElementById("hud-status");
+      const mid = document.getElementById("in-vid").value;
+      const picked = mediaList.find((m) => m.media_id === mid);
+      const r1 = await fetch(api("/v1/cms/stories"), {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({
+          headline: document.getElementById("in-head").value,
+          summary: document.getElementById("in-sum").value,
+          category_slug: document.getElementById("in-cat").value,
+          tsl_track_id: document.getElementById("in-tsl").value || null,
+          is_lead_carousel: document.getElementById("in-lead").checked,
+          is_breaking: document.getElementById("in-breaking").checked,
+          is_live_stream: document.getElementById("in-live-stream").checked,
+          video_clip_url: picked ? picked.stream_url : null,
+          image_url: picked ? picked.suggested_poster : "./assets/story_studio_anchor.jpg",
+          duration_sec: picked ? picked.duration_sec : 60
+        })
+      });
+      const d1 = await r1.json();
+      if (!r1.ok) { st.textContent = d1.detail; return; }
+      const r2 = await fetch(api(`/v1/cms/stories/${d1.story_id}/transition`), {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({ expected_revision_seq: 1, action: "APPROVE_AND_PUBLISH" })
+      });
+      const d2 = await r2.json();
+      st.textContent = r2.ok ? "Published! Open the Phone Emulator to stream live." : `Pre-Flight Gate Blocked (${d2.error_code}): ${d2.detail}`;
+      loadQueue();
+    });
+
+    async function loadPanelReviewQueue() {
+      const r = await fetch(api("/v1/cms/panel-review"));
+      const d = await r.json();
+      const cntEl = document.getElementById("panel-rev-cnt");
+      if (cntEl) cntEl.textContent = String(d.pending_count || 0);
+      const list = document.getElementById("panel-review-list");
+      if (!list) return;
+      const items = d.items || [];
+      if (!items.length) {
+        list.innerHTML = `<div style="font-size:0.78rem;color:#86efac">All caption cues verified &amp; signed.</div>`;
+        return;
+      }
+      list.innerHTML = items.map((it) => {
+        const isPending = it.status === "PENDING_PANEL_REVIEW";
+        return `
+          <div style="background:${isPending ? '#451a03' : '#064e3b'};border:1px solid ${isPending ? '#f59e0b' : '#10b981'};border-radius:8px;padding:0.5rem;font-size:0.76rem">
+            <div style="display:flex;justify-content:space-between;gap:6px">
+              <strong>${escHtml(it.headline || it.story_id)} (${it.cue_id} &bull; ${it.sign_language})</strong>
+              <span style="color:${isPending ? '#fde68a' : '#86efac'};font-weight:800">${it.status}</span>
+            </div>
+            <div style="margin-top:3px;color:#fff"><strong>Left CC:</strong> ${escHtml(it.subject_caption)}</div>
+            <div style="margin-top:2px;color:#fcd34d"><strong>Provenance:</strong> ${it.provenance}</div>
+            ${isPending ? `<button type="button" style="margin-top:6px;background:#16a34a;padding:4px 10px;font-size:0.74rem" onclick="approveSignedCue('${it.story_id}','${it.cue_id}')">&#10003; Approve as Duly Signed</button>` : ''}
+          </div>
+        `;
+      }).join("");
+    }
+    window.approveSignedCue = async (sid, cid) => {
+      const tok = await ensureTok();
+      const r = await fetch(api(`/v1/cms/sync/${sid}/cues/${cid}/approve`), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({ signer_caption: "Verified TSL interpretation approved by Deaf Panel.", signer_gloss: "DEAF PANEL VERIFIED SIGNED" }),
+      });
+      const st = document.getElementById("hud-status");
+      st.textContent = r.ok ? `Cue ${cid} approved by Deaf Panel — caption switched from Amber to Verified!` : "Approval failed";
+      loadPanelReviewQueue();
+    };
+
+    const btnAutoSync = document.getElementById("btn-run-autosync");
+    if (btnAutoSync) {
+      btnAutoSync.addEventListener("click", async () => {
+        const sid = document.getElementById("sync-story-sel")?.value;
+        const slang = document.getElementById("sync-lang-sel")?.value || "TSL";
+        const useVlm = Boolean(document.getElementById("sync-use-ollama")?.checked);
+        const st = document.getElementById("hud-status");
+        if (!sid) return;
+        btnAutoSync.disabled = true;
+        st.textContent = `Running open-source Whisper + MediaPipe Pose${useVlm ? ' + Ollama Qwen2.5-VL' : ''} sync for ${slang}...`;
+        try {
+          const tok = await ensureTok();
+          const r = await fetch(api(`/v1/cms/sync/${sid}/auto-generate`), {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+            body: JSON.stringify({ sign_language: slang, use_ollama_vlm: useVlm, ollama_model: "qwen2.5vl:7b" }),
+          });
+          const d = await r.json();
+          st.textContent = r.ok
+            ? `Auto-Sync Complete (${d.sign_language}): ${d.gate_status} | ${d.asr_method} + ${d.segmentation_method}${d.signer_caption_method ? ' + ' + d.signer_caption_method : ''} (${(d.cues || []).length} cues, ${d.unsigned_cue_count} flagged)`
+            : `Auto-Sync Failed: ${d.detail || r.status}`;
+          loadPanelReviewQueue();
+        } finally {
+          btnAutoSync.disabled = false;
+        }
+      });
+    }
+
+    // Sync Center Canvas preview on initial load + live emergency status badge
+    (function initHudSync() {
+      const hIn = document.getElementById("in-head"), sIn = document.getElementById("in-sum");
+      const hPrev = document.getElementById("prev-head"), sPrev = document.getElementById("prev-sum");
+      if (hIn && hPrev) hPrev.textContent = hIn.value;
+      if (sIn && sPrev) sPrev.textContent = sIn.value;
+      fetch(api("/v1/wrapper/home")).then((r) => r.ok ? r.json() : null).then((d) => {
+        const b = document.getElementById("hud-alert-state-badge");
+        if (!b || !d) return;
+        if (d.active_notice && d.active_notice.title) {
+          b.style.borderColor = "#DF141B";
+          b.style.color = "#fecaca";
+          b.textContent = `Active Alert: ${d.active_notice.title}`;
+        } else {
+          b.style.borderColor = "#34d399";
+          b.style.color = "#a7f3d0";
+          b.textContent = "Network Clear — No Active Emergency";
+        }
+      }).catch(() => {});
+    })();
+
+    const COND_LABELS = { rain: "Heavy rain", wind: "Strong winds", lightning: "Lightning", heat: "Hot spell", dust: "Saharan dust", traffic: "Traffic and roads", utilities: "Utilities" };
+    async function loadConditions() {
+      const box = document.getElementById("cond-list");
+      if (!box) return;
+      try {
+        const r = await fetch(api("/v1/cms/conditions"));
+        const d = await r.json();
+        box.innerHTML = (d.conditions || []).map((c) => '<div class="cond-row-cms" data-key="' + c.condition_key + '" style="display:flex;flex-direction:column;gap:0.2rem;border:1px solid #2b4c6b;border-radius:8px;padding:0.4rem">'
+          + '<label style="display:flex;gap:0.4rem;align-items:center;font-size:0.84rem;font-weight:700"><input type="checkbox" class="cond-on"' + (c.active ? ' checked' : '') + ' /> ' + (COND_LABELS[c.condition_key] || c.label) + '</label>'
+          + '<input class="cond-detail" maxlength="240" value="' + String(c.detail || "").replace(/"/g, "&quot;") + '" aria-label="Message for ' + (COND_LABELS[c.condition_key] || c.label) + '" />'
+          + '</div>').join("");
+      } catch (e) {
+        box.textContent = "Could not load conditions.";
+      }
+    }
+    document.getElementById("btn-save-conds").addEventListener("click", async () => {
+      const tok = await ensureTok();
+      const items = Array.from(document.querySelectorAll("#cond-list .cond-row-cms")).map((row) => ({
+        key: row.getAttribute("data-key"),
+        active: row.querySelector(".cond-on").checked,
+        detail: row.querySelector(".cond-detail").value,
+      }));
+      const r = await fetch(api("/v1/cms/conditions"), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({ conditions: items }),
+      });
+      const d = await r.json();
+      document.getElementById("hud-status").textContent = r.ok ? "Condition icons saved. Live in the app header." : (d.detail || "Save failed");
+      if (r.ok) loadConditions();
+    });
+    window.approvePublish = async (id, rev) => {
+      const tok = await ensureTok();
+      const r = await fetch(api(`/v1/cms/stories/${id}/transition`), {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({ expected_revision_seq: rev, action: "APPROVE_AND_PUBLISH" })
+      });
+      const d = await r.json();
+      document.getElementById("hud-status").textContent = r.ok ? "Story approved & published!" : (d.detail || "Publish blocked");
+      loadQueue();
+    };
+
+    async function loadRemoteDevicesAndConfig() {
+      try {
+        const tok = await ensureTok();
+        const [devR, cfgR] = await Promise.all([
+          fetch(api("/v1/devices"), { headers: { Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" } }),
+          fetch(api("/v1/config/remote"))
+        ]);
+        if (devR.ok) {
+          const dd = await devR.json();
+          const cntEl = document.getElementById("cms-dev-cnt");
+          const listEl = document.getElementById("cms-devices-list");
+          if (cntEl) cntEl.textContent = String(dd.count || 0);
+          if (listEl) {
+            listEl.innerHTML = (dd.items || []).length
+              ? dd.items.slice(0, 8).map((dv) => `<div>• <strong>${escHtml(dv.device_id)}</strong> (${escHtml(dv.platform)} ${dv.app_version}) — ${escHtml(dv.parish)}</div>`).join("")
+              : "No remote devices registered yet.";
+          }
+        }
+        if (cfgR.ok) {
+          const cd = await cfgR.json();
+          const sb = document.getElementById("rc-stream-base");
+          const bc = document.getElementById("rc-broadcast");
+          if (sb && !sb.value) sb.value = cd.stream_base_url || "";
+          if (bc && !bc.value) bc.value = cd.emergency_broadcast_msg || "";
+        }
+      } catch {}
+    }
+
+    document.getElementById("btn-push-remote-cfg")?.addEventListener("click", async () => {
+      const tok = await ensureTok();
+      const r = await fetch(api("/v1/cms/remote-config"), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
+        body: JSON.stringify({
+          stream_base_url: document.getElementById("rc-stream-base").value.trim(),
+          emergency_broadcast_msg: document.getElementById("rc-broadcast").value.trim()
+        })
+      });
+      const d = await r.json();
+      document.getElementById("hud-status").textContent = r.ok ? `Remote config pushed to ${d.pushed_clients || 0} live SSE client(s)!` : (d.detail || "Push failed");
+      loadRemoteDevicesAndConfig();
+    });
+
+    document.getElementById("btn-cancel-active-alert")?.addEventListener("click", async () => {
+      const home = await fetch(api("/v1/wrapper/home")).then((r) => r.json()).catch(() => null);
+      const aid = home?.active_notice?.id;
+      if (!aid) {
+        document.getElementById("hud-status").textContent = "No active emergency alert to cancel.";
+        return;
+      }
+      const supTok = await fetch(api("/v1/auth/demo-token"), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actor_id: "cms-supervisor", role: "SUPERVISOR", mode: "SIMULATED" })
+      }).then((r) => r.json()).then((d) => d.token);
+      const r = await fetch(api(`/v1/alerts/${aid}/cancel`), {
+        method: "POST", headers: { Authorization: `Bearer ${supTok}`, "X-Echo-Mode": "SIMULATED" }
+      });
+      document.getElementById("hud-status").textContent = r.ok ? `Alert ${aid} cancelled & pushed to all devices!` : "Cancel failed";
+    });
+
+    loadConditions();
+    loadCatalogAndCategories();
+    loadQueue();
+    loadAlertPanelConfig();
+    loadPanelReviewQueue();
+    loadRemoteDevicesAndConfig();
+  </script>
+</body>
+</html>

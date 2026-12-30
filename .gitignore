@@ -1,0 +1,37 @@
+# Internal development helpers & local artifacts (never publish to public repo)
+tools/
+builder_live_state/
+backend/static/prompt_studio.html
+Echo_Alert_Codebase.xlsx
+~$*
+*.xlsx
+BACKUP_NOW.bat
+backup_inclusave.py
+dev_env.ps1
+A Deaf person*
+A verified alert*
+Alerts arrive*
+Android notification*
+Visible within*
+
+# Build outputs & caches
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+**/__pycache__/
+**/.pytest_cache/
+*.pyc
+*.pyo
+
+# Runtime databases & logs
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+*.log
+
+# IDE / OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

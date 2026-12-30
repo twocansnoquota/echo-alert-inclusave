@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B101B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+  <title>Inclusave | Alerts Hub — 5-Screen UI</title>
+  <link rel="stylesheet" href="./alerts_hub.css?v=20261228v4" />
+  <script src="./echo_auth.js"></script>
+</head>
+<body class="ah-workbench">
+  <aside class="ah-side-panel" aria-label="Alerts Hub Controls">
+    <div class="ah-side-head">
+      <div>
+        <span class="ah-kicker">ALERTS HUB &bull; 239 AUDIT ELEMENTS</span>
+        <h1>Alerts Hub UI</h1>
+      </div>
+      <span class="ah-badge">5 SCREENS</span>
+    </div>
+    <p class="ah-side-desc">
+      Built from the verified 239-element Alerts Hub Forensic Audit with isolated containers, clean de-overlayed media, and direct sign-language learning CTAs.
+    </p>
+    <div class="ah-side-group">
+      <h3>Jump to Screen</h3>
+      <button type="button" class="ah-nav-pill active" data-screen="overview" onclick="setAlertsScreen('overview')">1. Alerts Overview</button>
+      <button type="button" class="ah-nav-pill" data-screen="weather" onclick="setAlertsScreen('weather')">2. Weather</button>
+      <button type="button" class="ah-nav-pill" data-screen="traffic" onclick="setAlertsScreen('traffic')">3. Traffic</button>
+      <button type="button" class="ah-nav-pill" data-screen="utilities" onclick="setAlertsScreen('utilities')">4. Utilities</button>
+      <button type="button" class="ah-nav-pill" data-screen="community" onclick="setAlertsScreen('community')">5. Community Reports</button>
+    </div>
+    <div class="ah-side-group">
+      <h3>Embedded learning shortcuts</h3>
+      <a class="ah-link-btn" href="./p2.html?story=alerts-learn-weather">&#127891; Understand This Weather &rarr;</a>
+      <a class="ah-link-btn" href="./p2.html?story=alerts-learn-traffic">&#127891; Learn &amp; Know: Traffic Signs &rarr;</a>
+      <a class="ah-link-btn" href="./p2.html?story=alerts-learn-utilities">&#127891; Understand Utility Terms &rarr;</a>
+    </div>
+    <div class="ah-side-group">
+      <h3>Switch Preview</h3>
+      <a class="ah-link-btn secondary" href="./">&larr; Standard Mobile Preview</a>
+      <a class="ah-link-btn secondary" href="./p2.html">Open Learn &rarr;</a>
+    </div>
+  </aside>
+
+  <main class="ah-stage">
+    <div class="ah-phone" id="ah-phone">
+      <!-- Status Bar -->
+      <div class="ah-status-bar">
+        <span>1:08</span>
+        <span class="ah-st-icons">&#9679;&#9679;&#9679; 92%</span>
+      </div>
+
+      <!-- Unified Inclusave™ Masthead (Single-Border Standard Avatar + Search left of Avatar) -->
+      <header class="ah-hdr">
+        <button type="button" class="ah-icon-btn" id="ah-back-btn" onclick="handleAlertsBack()" aria-label="Back">
+          <img src="./assets/p2/p2_ico_back.png?v=2" alt="" />
+        </button>
+        <div class="ah-brand">
+          <img src="./assets/p2/p2_brand_lockup.png?v=2" alt="Inclusave — News, Safety, Learn" />
+        </div>
+        <div class="ah-hdr-search hidden" id="ah-hdr-search-box">
+          <input type="search" id="ah-search-input" placeholder="Search alerts..." oninput="onAlertsSearch(this.value)" />
+          <button type="button" onclick="toggleAlertsSearch(false)">&times;</button>
+        </div>
+        <button type="button" class="ah-icon-btn" id="ah-search-btn" onclick="toggleAlertsSearch()" aria-label="Search">
+          <img src="./assets/p2/p2_ico_search.png?v=2" alt="" />
+        </button>
+        <button type="button" class="ah-icon-btn" onclick="setAlertsScreen('overview')" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+            <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5Z" stroke="#E2E8F0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="#E2E8F0" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button type="button" class="ah-avatar-btn" onclick="window.location.href='./?tab=settings'" aria-label="Profile">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8.2" r="3.6" fill="#E2E8F0"/>
+            <path d="M5.2 19.4c0-3.3 3-5.6 6.8-5.6s6.8 2.3 6.8 5.6" fill="#E2E8F0"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Active Screen Viewport -->
+      <div class="ah-viewport" id="ah-viewport"></div>
+
+      <!-- Unified 4-Tab Bottom Navigation Bar (Flagship Matte-Obsidian v3) -->
+      <nav class="ah-bottom-nav" aria-label="Primary Navigation">
+        <button type="button" class="ah-bnav-item" onclick="window.location.href='./'">
+          <span class="ah-bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M3.5 10.5L12 3.5l8.5 7V20a1.5 1.5 0 0 1-1.5 1.5h-4.5v-5.8a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v5.8H5A1.5 1.5 0 0 1 3.5 20v-9.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          </span>
+          <span>Home</span>
+        </button>
+        <button type="button" class="ah-bnav-item active" onclick="setAlertsScreen('overview')">
+          <span class="ah-bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </span>
+          <span>Alerts</span>
+        </button>
+        <button type="button" class="ah-bnav-item ah-bnav-learn" onclick="window.location.href=echoUrl('/p2.html')">
+          <span class="ah-bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M12 3L2 8.5l10 5.5 10-5.5L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6 10.8v5.4c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M22 9v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </span>
+          <span class="ah-learn-lbl">Learn</span>
+        </button>
+        <button type="button" class="ah-bnav-item" onclick="openAlertsMenuSheet()">
+          <span class="ah-bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M4.5 7.5h15M4.5 12h15M4.5 16.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <span>Menu</span>
+        </button>
+      </nav>
+
+      <!-- Toast Feedback Banner -->
+      <div class="ah-toast hidden" id="ah-toast" role="status" aria-live="polite"></div>
+
+      <!-- Modal Sheet for Location Picker / Report Submission / Unified Menu -->
+      <div class="ah-sheet-backdrop hidden" id="ah-sheet-backdrop" onclick="if(event.target.id==='ah-sheet-backdrop')closeAlertsSheet()">
+        <div class="ah-sheet-card" id="ah-sheet-card"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./alerts_hub.js?v=20261223e"></script>
+</body>
+</html>

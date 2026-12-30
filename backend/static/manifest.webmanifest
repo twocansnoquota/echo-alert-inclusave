@@ -1,0 +1,44 @@
+{
+  "id": "/",
+  "name": "Inclusave × Echo Alert",
+  "short_name": "Inclusave",
+  "description": "DHH-first & universal emergency alerts, signed TSL news, contextual learning, and community TTSL campaigns.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0B101B",
+  "theme_color": "#0B101B",
+  "categories": ["news", "utilities", "education", "social"],
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Alerts & Readiness",
+      "short_name": "Alerts",
+      "url": "/alerts_hub.html"
+    },
+    {
+      "name": "Inclusave Learn",
+      "short_name": "Learn",
+      "url": "/p2.html"
+    },
+    {
+      "name": "Build TTSL Together",
+      "short_name": "Campaigns",
+      "url": "/campaigns.html"
+    }
+  ]
+}

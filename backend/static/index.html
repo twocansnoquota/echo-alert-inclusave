@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B101B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Inclusave" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+  <title>Inclusave × Echo Alert</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=20261230pwa" />
+  <link rel="stylesheet" href="./dual_feed.css?v=20261230df2" />
+  <script src="./echo_auth.js"></script>
+</head>
+<body class="desktop-workbench">
+  <script>
+    if (new URLSearchParams(window.location.search).get("embed") === "1") {
+      document.body.classList.add("embedded-clean");
+    }
+  </script>
+  <!-- Desktop Preview Side-Panel (Hidden when embedded in Collab Review Studio) -->
+  <aside class="dev-panel" aria-label="Preview Controls">
+    <div class="dev-header">
+      <h1>Mobile Preview</h1>
+      <div style="display:flex;align-items:center;gap:0.4rem">
+        <span class="pill-sim">DEMO PREVIEW</span>
+        <button type="button" class="stage-orient-btn" onclick="window.togglePreviewSidebar(true)" title="Collapse sidebar">&#10005;</button>
+      </div>
+    </div>
+    <p class="dev-muted">Interactive browser preview matching the mobile app layout.</p>
+
+    <div class="dev-group">
+      <label>Phone Viewport Width
+        <select id="emu-width">
+          <option value="320">320 px (Compact Mobile)</option>
+          <option value="360" selected>360 px (Standard Mobile)</option>
+          <option value="412">412 px (Large Mobile)</option>
+        </select>
+      </label>
+      <label>Device Orientation
+        <div class="orient-seg-toggle" role="group" aria-label="Orientation Toggle">
+          <button type="button" class="orient-seg-btn active" data-orient-btn="portrait" onclick="setEmulatorOrientation('portrait')">&#128241; Portrait</button>
+          <button type="button" class="orient-seg-btn" data-orient-btn="landscape" onclick="setEmulatorOrientation('landscape')">&#128250; Landscape</button>
+        </div>
+        <select id="emu-orient" aria-label="Device Orientation Preset">
+          <option value="portrait" selected>Portrait (360 &times; 760)</option>
+          <option value="landscape">Landscape — Samsung A12m (800 &times; 360)</option>
+        </select>
+      </label>
+      <label class="chk"><input type="checkbox" id="emu-font-200" /> 200% Large Font Scale</label>
+      <label class="chk"><input type="checkbox" id="emu-offline" /> Network Offline / Cached Mode</label>
+      <label class="chk"><input type="checkbox" id="emu-tsl-fail" /> Captions Only (Sign Video Off)</label>
+      <label class="chk"><input type="checkbox" id="emu-emergency-active" checked /> Active Emergency Broadcast</label>
+      <label class="chk"><input type="checkbox" id="emu-system-live-trigger" /> System Live Trigger (Watch Badge)</label>
+      <label>Amber Caution Segment
+        <select id="emu-amber-state">
+          <option value="auto" selected>Synced Caution Status</option>
+          <option value="advisory">Advisory Watch Only</option>
+          <option value="hidden">Amber Segment Hidden</option>
+        </select>
+      </label>
+      <label class="chk"><input type="checkbox" id="emu-autopoll" checked /> Auto-Refresh Live Feed (3s)</label>
+    </div>
+
+    <div class="dev-group">
+      <h3>Editorial Studio &amp; Alternate UIs</h3>
+      <a class="dev-btn" href="./alerts_hub.html" style="background:linear-gradient(90deg,#0284c7,#1d4ed8);border-color:#7dd3fc">Open Alerts Hub (5 Screens) &rarr;</a>
+      <a class="dev-btn" href="./p2.html" style="background:linear-gradient(90deg,#0284c7,#7c3aed);border-color:#7dd3fc">Open Learn &rarr;</a>
+      <a class="dev-btn" href="./campaigns.html" style="background:linear-gradient(90deg,#7c3aed,#0d9488);border-color:#c4b5fd">Build TTSL Campaigns (12 Screens) &rarr;</a>
+      <a class="dev-btn" href="./studio" target="_blank">Open Editorial CMS &rarr;</a>
+      <button type="button" id="btn-emu-refresh" class="dev-btn secondary">Sync Live Feed</button>
+    </div>
+  </aside>
+
+  <!-- Centered Android Device Bezel -->
+  <main class="emu-stage">
+    <div class="stage-orient-bar" role="group" aria-label="Portrait and Landscape Orientation Toggle">
+      <button type="button" class="stage-orient-btn" id="btn-toggle-sidebar" onclick="window.togglePreviewSidebar()" title="Collapse or expand preview sidebar">&#9776; Hide Panel</button>
+      <button type="button" class="stage-orient-btn active" data-orient-btn="portrait" onclick="setEmulatorOrientation('portrait')">&#128241; Portrait</button>
+      <button type="button" class="stage-orient-btn" data-orient-btn="landscape" onclick="setEmulatorOrientation('landscape')">&#128250; Landscape (A12m)</button>
+      <button type="button" class="stage-rotate-btn" id="btn-stage-rotate" onclick="toggleEmulatorOrientation()" title="Switch between Portrait and Landscape">&#8635; Rotate</button>
+    </div>
+    <div id="phone-frame" class="phone-bezel w360">
+      <!-- Device Status Bar -->
+      <div class="sys-bar">
+        <span>10:24</span>
+        <span class="sys-sim-chip">DEMO</span>
+        <span>&#9679;&#9679;&#9679; 92%</span>
+      </div>
+
+      <!-- Screen Content Viewport -->
+      <div id="app-viewport" class="app-viewport"></div>
+
+      <!-- Gentle Edge Swipe-Up Pill (Revealed when Bottom Nav collapses in Inclusafe Alert Mode) -->
+      <div id="nav-pull-handle" class="nav-pull-handle hidden" title="Swipe upward to show navigation bar" aria-label="Swipe upward to pull bottom navigation bar into view">
+        <span class="pull-pill"></span>
+        <span class="pull-hint">Swipe up for Menu</span>
+      </div>
+
+      <!-- Subtle Bottom-Edge Reveal Pill (Shown when Landscape Bottom Navbar auto-dismisses) -->
+      <button type="button" id="land-nav-edge-pill" class="land-nav-edge-pill hidden" aria-label="Show navigation bar" title="Tap or swipe up for navigation bar">
+        <span></span>
+      </button>
+
+      <!-- Bottom Navigation Bar (Unified Flagship Matte-Obsidian v3) -->
+      <nav id="bottom-nav" class="bottom-nav" aria-label="Primary Bottom Navigation">
+        <button type="button" class="bnav-item active" data-tab="Home">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M3.5 10.5L12 3.5l8.5 7V20a1.5 1.5 0 0 1-1.5 1.5h-4.5v-5.8a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v5.8H5A1.5 1.5 0 0 1 3.5 20v-9.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          </span>
+          <span>Home</span>
+        </button>
+        <button type="button" class="bnav-item" data-tab="Alerts">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <span id="alert-nav-dot" class="nav-badge">1</span>
+          </span>
+          <span>Alerts</span>
+        </button>
+        <button type="button" class="bnav-item bnav-learn-item" data-tab="Learn" aria-label="Learn — Contextual Learning">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M12 3L2 8.5l10 5.5 10-5.5L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6 10.8v5.4c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M22 9v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </span>
+          <span class="bnav-learn-lbl">Learn</span>
+        </button>
+        <button type="button" class="bnav-item bnav-full-only bnav-sos-accent" data-tab="sos">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M12 3.8L21 19.8H3L12 3.8Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 9.8v4.5M12 17.1h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <span>SOS</span>
+        </button>
+        <button type="button" class="bnav-item bnav-full-only" data-tab="saved">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M6.5 4h11v16l-5.5-3.8L6.5 20V4z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+            <span id="saved-nav-dot" class="nav-badge" style="display:none">0</span>
+          </span>
+          <span>Saved</span>
+        </button>
+        <button type="button" class="bnav-item bnav-full-only" data-tab="settings">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.9"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.5 1.5M16.5 16.5L18 18M18 6l-1.5 1.5M7.5 16.5L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+          <span>Settings</span>
+        </button>
+        <button type="button" class="bnav-item bnav-compact-only" id="btn-hamburger" aria-label="More destinations menu">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M4.5 7.5h15M4.5 12h15M4.5 16.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <span>Menu</span>
+        </button>
+      </nav>
+
+      <!-- Flagship Bento Command Menu -->
+      <div id="hamburger-sheet" class="modal-sheet hidden" role="dialog" aria-modal="true" aria-label="Bento Command Menu">
+        <div class="sheet-card sheet-card-calm bento-sheet-card">
+          <div class="sheet-drag-pill" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <span class="bento-kicker">BENTO COMMAND MENU</span>
+            <button type="button" id="btn-close-sheet" class="icon-close" aria-label="Close menu">&times;</button>
+          </div>
+          <button type="button" class="bento-profile-card" data-route="settings">
+            <span class="bento-avatar-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><circle cx="12" cy="12" r="9" stroke="#7DD3FC" stroke-width="1.75"/><circle cx="12" cy="7.5" r="1.4" fill="#7DD3FC"/><path d="M7.5 11h9M12 11v4.2m0 0-2.5 3.8m2.5-3.8 2.5 3.8" stroke="#7DD3FC" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="bento-profile-txt">
+              <strong>Inclusave Command</strong>
+              <small>DHH Mode &bull; TSL Active &bull; Quiet</small>
+            </span>
+            <span class="sheet-pill-tag teal">Ready</span>
+          </button>
+          <div class="bento-grid-2x2">
+            <button type="button" class="bento-tile bento-teal" data-route="listener">
+              <span class="bento-tile-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 2.5-1.5 3.8-2.3 5.2-.5.9-.8 1.8-1.7 2.3a2.3 2.3 0 0 1-3.3-1.2" stroke="#5EEAD4" stroke-width="1.75" stroke-linecap="round"/><path d="M9.5 10.5a2.5 2.5 0 0 1 5 0c0 1-.6 1.7-1.1 2.5" stroke="#5EEAD4" stroke-width="1.75" stroke-linecap="round"/></svg></span>
+              <strong>Echo Listener</strong>
+              <small>Ambient radar</small>
+            </button>
+            <button type="button" class="bento-tile bento-amber" data-route="sos">
+              <span class="bento-tile-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M5.5 4.5h3.2l1.4 3.5-1.8 1.4a11 11 0 0 0 4.3 4.3l1.4-1.8 3.5 1.4v3.2a1.5 1.5 0 0 1-1.6 1.5A13.5 13.5 0 0 1 4 6.1 1.5 1.5 0 0 1 5.5 4.5Z" stroke="#FBBF24" stroke-width="1.75" stroke-linejoin="round"/></svg></span>
+              <strong>SOS &amp; 999 Relay</strong>
+              <small>Two-way text SOS</small>
+            </button>
+            <button type="button" class="bento-tile bento-sky" data-route="Watch">
+              <span class="bento-tile-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="#7DD3FC" stroke-width="1.75"/><path d="M10.2 9.2l4.8 2.8-4.8 2.8V9.2Z" stroke="#7DD3FC" stroke-width="1.75" stroke-linejoin="round"/></svg></span>
+              <strong>Watch TSL</strong>
+              <small>Signed broadcasts</small>
+            </button>
+            <button type="button" class="bento-tile bento-violet" data-route="saved">
+              <span class="bento-tile-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M6.5 4.5h11v15l-5.5-3.6-5.5 3.6v-15Z" stroke="#C4B5FD" stroke-width="1.75" stroke-linejoin="round"/></svg></span>
+              <strong>Saved Library</strong>
+              <small><span id="saved-cnt">0</span> items offline</small>
+            </button>
+          </div>
+          <div class="bento-inset-list">
+            <button type="button" class="bento-inset-row" data-route="categories">
+              <span class="sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke="#94A3B8" stroke-width="1.75"/><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5.5" stroke="#94A3B8" stroke-width="1.75" stroke-linecap="round"/></svg></span>
+              <span class="sheet-lbl">Explore News Topics</span>
+              <span class="bento-chev">&rsaquo;</span>
+            </button>
+            <button type="button" class="bento-inset-row" onclick="window.location.href='./campaigns.html'">
+              <span class="sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="9" cy="8.5" r="2.8" stroke="#C084FC" stroke-width="1.75"/><path d="M3.5 18.5c0-2.6 2.3-4.5 5.5-4.5s5.5 1.9 5.5 4.5" stroke="#C084FC" stroke-width="1.75" stroke-linecap="round"/><circle cx="16.5" cy="9.5" r="2.2" stroke="#C084FC" stroke-width="1.75"/><path d="M16 14.5c2 .4 3.5 1.7 4 4" stroke="#C084FC" stroke-width="1.75" stroke-linecap="round"/></svg></span>
+              <span class="sheet-lbl">Build TTSL Together (Campaigns)</span>
+              <span class="sheet-pill-tag violet">12 Steps</span>
+            </button>
+            <button type="button" class="bento-inset-row" data-route="you">
+              <span class="sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="5.5" r="2" stroke="#94A3B8" stroke-width="1.75"/><path d="M5.5 9.5h13M12 9.5v5.2m0 0-3 5.3m3-5.3 3 5.3" stroke="#94A3B8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="sheet-lbl">Accessibility &amp; Signing</span>
+              <span class="bento-chev">&rsaquo;</span>
+            </button>
+            <button type="button" class="bento-inset-row" id="btn-pwa-install" onclick="window.triggerPwaInstall()">
+              <span class="sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M12 4v10m0 0-3.5-3.5M12 14l3.5-3.5M5 17.5v1.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-1.5" stroke="#38BDF8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="sheet-lbl">Install App (PWA)</span>
+              <span class="sheet-pill-tag teal" id="pwa-install-badge">Ready</span>
+            </button>
+            <button type="button" class="bento-inset-row" data-route="settings">
+              <span class="sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="12" r="3" stroke="#94A3B8" stroke-width="1.75"/><path d="M12 4.2v2.1M12 17.7v2.1M4.2 12h2.1M17.7 12h2.1M6.5 6.5l1.5 1.5M16 16l1.5 1.5M17.5 6.5 16 8M8 16l-1.5 1.5" stroke="#94A3B8" stroke-width="1.75" stroke-linecap="round"/></svg></span>
+              <span class="sheet-lbl">Settings &amp; Diagnostics</span>
+              <span class="bento-chev">&rsaquo;</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Utility Quick-Drawer Modal (Sign / CC / Vibrate) -->
+      <div id="utility-sheet" class="modal-sheet hidden" role="dialog" aria-modal="true" aria-label="Accessibility Quick Settings">
+        <div id="utility-sheet-body" class="sheet-card"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./emulator.js?v=20261230pwa"></script>
+  <script src="./dual_feed.js?v=20261230df3"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    let deferredPwaPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPwaPrompt = e;
+      const b = document.getElementById("pwa-install-badge");
+      if (b) b.textContent = "Install";
+    });
+    window.triggerPwaInstall = async () => {
+      if (deferredPwaPrompt) {
+        deferredPwaPrompt.prompt();
+        await deferredPwaPrompt.userChoice;
+        deferredPwaPrompt = null;
+      } else {
+        alert("To install Inclusave on your phone:\n\n• Android Chrome: Tap ⋮ → 'Install app' / 'Add to Home screen'\n• iPhone Safari: Tap Share (↑) → 'Add to Home Screen'");
+      }
+    };
+  </script>
+</body>
+</html>

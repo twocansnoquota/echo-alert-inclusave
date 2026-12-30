@@ -1,0 +1,35 @@
+# Echo Alert × Inclusave — Responsible AI & Inclusion Statement
+
+**Team:** Red dot | **Track:** INCLUDE-TT | **License:** CC BY 4.0
+
+---
+
+## 1. Why AI Is Appropriate (and Where It Is Deliberately Constrained)
+In Trinidad & Tobago, Deaf and Hard-of-Hearing (DHH) citizens face two life-safety and civic gaps: (1) audio-only sirens, smoke alarms, and radio broadcasts fail during emergencies, and (2) manual alignment of Trinidad & Tobago Sign Language (TSL) interpretation with breaking news captions is slow and labor-intensive. Open-source AI is appropriate **strictly as an assistive accelerator**—never as an autonomous publisher of life-safety alerts or unvetted sign language.
+
+## 2. What AI Does in Echo Alert × Inclusave
+- **On-Device Environmental Sound Assistance (Opt-In):** Low-power deterministic Goertzel DSP runs by default. Users may optionally enable open-source on-device models—**YAMNet (TFLite)**, **PANNs (CNN14-MobileNetV2 ONNX)**, and **Silero VAD + whisper.cpp**—to classify alarms, sirens, knocks, and urgent nearby shouts into high-contrast visual + haptic alerts.
+- **Editorial Caption-Sync Acceleration (Human-in-the-Loop):** An optional local worker (`caption_sync_worker.py`) uses **faster-whisper**, **MediaPipe** pose/hand motion segmentation, Dynamic Time Warping (DTW), and local **Ollama (`qwen2.5vl:7b`)** to draft TSL caption alignments and gloss hints.
+- **Offline Emergency Sign Retrieval (Zero Generative Hallucination):** When networks fail during a storm, `OfflineTslVectorIndex` retrieves the closest **Deaf-Panel-approved** TSL emergency video clip locally in `< 50 ms`—never generating unvetted synthetic sign gestures.
+
+## 3. Limitations & Failure Modes
+- **Acoustic False Positives/Negatives:** Deterministic frequency-band DSP can trigger on loud music or appliances in noisy rooms; opt-in neural classifiers reduce false positives at the cost of higher CPU/battery usage (`~2.5%–3.4%/hr`), which is explicitly disclosed via an opt-in Battery Usage Notice dialog before activation.
+- **Creole & Local Place-Name ASR Errors:** Standard Whisper weights can mis-transcribe Trinidadian English Creole and local place names (*Caroni, Chaguanas, Guapo, ODPM, WASA, T&TEC*), which is why human review is mandatory before publication.
+- **Connectivity & Closed-App Push:** Current SSE push requires an active foreground/background connection; production deployment pairs this with FCM / Web Push and pre-cached offline TSL clips.
+
+## 4. Bias, Linguistic Sovereignty & Affected Groups
+Commercial speech and sign AI models are overwhelmingly trained on US English and ASL, risking linguistic erasure of Trinidad & Tobago Sign Language (TSL / TTSL) and local Creole. By keeping the entire pipeline 100% open-source, locally runnable, and governed by a **Deaf Panel Review Queue**, local Deaf reviewers retain authority over TSL glosses, non-manual markers, and cultural accuracy.
+
+## 5. Privacy-by-Design
+- **Zero Cloud Audio Upload:** All microphone PCM frames in the Ambient Sound Listener and opt-in YAMNet/PANNs/Silero VAD/whisper.cpp modules are processed strictly in volatile RAM on the user's device. No raw audio is written to disk or transmitted to any server.
+- **No Personal Data in Demo Build:** All bundled stories, alerts, and user records are synthetic demonstration fixtures.
+
+## 6. Transparency & Human Oversight
+- **Mandatory Human Authority:** AI cannot publish emergency alerts or TSL captions autonomously. Emergency issuance is restricted to authorized human `CURATOR`/`SUPERVISOR` roles, and every editorial/alert mutation is recorded in a tamper-evident SHA-256 hash-chained `audit_event_log`.
+- **Explicit Provenance:** Every simulated alert and caption cue carries clear status metadata (`SIMULATED` badge, `FLAGGED_PANEL_REVIEW` vs. `DEAF_PANEL_APPROVED`).
+
+## 7. Accessibility, Sensory Safety & Lived-Experience Grounding
+- **Calm-by-Default Visual Hierarchy:** Bright red is strictly reserved for verified active emergencies to prevent visual fatigue and sensory dulling.
+- **Permanent Photosensitivity Safe Mode:** Rapid strobing is permanently disabled; visual alerts use steady high-contrast banners and slow, safe torch pulses (`650 ms` on / `550 ms` off).
+- **Flexible DHH Video Ergonomics:** Resizable split-screen and Top/Bottom stacking in any order, independent tap-to-pause/replay with zero-lag resync, and **literal below-video closed captions** (never covering the signer's hands or face) with customizable size, track, high-contrast amber theme, and optional TSL gloss.
+- **Community Partnership Path:** Prior to national production rollout, formal co-design and sign-vetting governance with Trinidad & Tobago's Deaf community organizations (including TSL interpreters and Deaf educators) is an explicit deployment gate.

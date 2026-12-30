@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="100" viewBox="0 0 740 100" role="img" aria-labelledby="title desc">
+<title id="title">Flood Emergency - T3</title>
+<desc id="desc">Heavy Rainfall - Regions 3, 4, 5</desc>
+<!-- Transparent background. All text is editable and remains live SVG text. -->
+<g fill="#FFFFFF" font-family="Arial, Roboto, Helvetica, sans-serif" text-anchor="start">
+  <text id="alert-title" x="8" y="43" font-size="40" font-weight="800" letter-spacing="-0.55">Flood Emergency - T3</text>
+  <text id="alert-detail" x="8" y="82" font-size="26" font-weight="500" letter-spacing="0">Heavy Rainfall - Regions 3, 4, 5</text>
+</g>
+</svg>

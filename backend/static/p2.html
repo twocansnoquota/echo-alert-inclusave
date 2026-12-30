@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B101B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+  <title>Inclusave Learn — Contextual Sign Language Learning</title>
+  <link rel="stylesheet" href="./p2.css?v=20261228v4" />
+  <script src="./echo_auth.js"></script>
+</head>
+<body class="p2-workbench">
+  <script>
+    if (new URLSearchParams(window.location.search).get("embed") === "1") {
+      document.body.classList.add("p2-embedded");
+    }
+  </script>
+
+  <!-- Desktop Controls Sidebar (Hidden on mobile / embed=1) -->
+  <aside class="p2-side-panel" aria-label="Learning controls">
+    <div class="p2-side-head">
+      <div>
+        <span class="p2-kicker">LEARN</span>
+        <h1>Inclusave Learn</h1>
+      </div>
+      <span class="p2-live-chip">47 / 47 AUDIT</span>
+    </div>
+    <p class="p2-side-desc">
+      Contextual Sign-Language Learning UI rendered with the exact sliced Dual View wordmark, tagline, and icon assets and powered by Echo Alert's live Phase 2 dual-caption sync engine.
+    </p>
+
+    <div class="p2-side-group">
+      <label class="p2-lbl">Active Story
+        <select id="p2-story-select"></select>
+      </label>
+      <label class="p2-lbl">Phone Width
+        <select id="p2-width-select">
+          <option value="360">360 px (Standard Mobile)</option>
+          <option value="390" selected>390 px (Phone)</option>
+          <option value="412">412 px (Large Mobile)</option>
+        </select>
+      </label>
+      <label class="p2-lbl">Study Sign Speed
+        <select id="p2-speed-select">
+          <option value="0.5">0.5&times; Ultra-Slow Sign Study</option>
+          <option value="0.7" selected>0.7&times; Study Sign (Recommended)</option>
+          <option value="1.0">1.0&times; Normal Speed</option>
+        </select>
+      </label>
+      <label class="p2-chk"><input type="checkbox" id="p2-cc-toggle" checked /> Show Synced Dual Captions</label>
+      <label class="p2-chk"><input type="checkbox" id="p2-loop-toggle" checked /> Auto-Loop Active Segment</label>
+    </div>
+
+    <div class="p2-side-group">
+      <h3>Quick Switch</h3>
+      <a class="p2-side-btn primary" href="./">&larr; Standard Echo Alert Preview</a>
+      <a class="p2-side-btn" href="./studio" target="_blank">Open Editorial CMS HUD &rarr;</a>
+    </div>
+
+    <div class="p2-side-group">
+      <h3>Saved to My Learning (<span id="p2-side-saved-cnt">0</span>)</h3>
+      <div id="p2-side-saved-list" class="p2-side-saved-list"></div>
+    </div>
+  </aside>
+
+  <!-- Centered Phone Bezel Hosting All 47 Audited P2 Elements -->
+  <main class="p2-stage">
+    <div id="p2-phone" class="p2-phone w390" data-audit-region="P2">
+      <!-- 1. P2.system.statusBar -->
+      <div class="p2-status-bar" data-audit-id="P2.system.statusBar">
+        <div class="p2-st-left">
+          <span class="p2-clock" id="p2-clock">12:33</span>
+          <span class="p2-st-bell-ico" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
+              <circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M8 4.8v3.4l2.2 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </span>
+        </div>
+        <div class="p2-st-right" aria-label="Network and battery status">
+          <svg viewBox="0 0 18 14" width="14" height="11" fill="none" aria-hidden="true">
+            <path d="M1.5 4.8a11 11 0 0 1 15 0M4.2 7.8a7.2 7.2 0 0 1 9.6 0M6.9 10.6a3.4 3.4 0 0 1 4.2 0" stroke="#E2E8F0" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="9" cy="12.5" r="1.1" fill="#E2E8F0"/>
+          </svg>
+          <svg viewBox="0 0 14 13" width="12" height="11" fill="none" aria-hidden="true">
+            <path d="M2 11.5L12 2.2v9.3H2z" fill="#E2E8F0"/>
+          </svg>
+          <svg viewBox="0 0 10 14" width="9" height="12" fill="none" aria-hidden="true">
+            <rect x="3" y="0.8" width="4" height="1.6" rx="0.5" fill="#E2E8F0"/>
+            <rect x="1.2" y="2.4" width="7.6" height="10.8" rx="1.4" stroke="#E2E8F0" stroke-width="1.2"/>
+            <rect x="2.4" y="4.2" width="5.2" height="7.8" rx="0.6" fill="#E2E8F0"/>
+          </svg>
+          <span class="p2-batt">90%</span>
+        </div>
+      </div>
+
+      <!-- 2–6. P2.toolbar.* (Using exact sliced Dual View brand lockup + icons) -->
+      <header class="p2-toolbar">
+        <button type="button" class="p2-icon-btn" id="p2-btn-back" data-audit-id="P2.toolbar.back" aria-label="Back to feed" title="Back to Echo Alert Home">
+          <img class="p2-ico-img p2-ico-back" src="./assets/p2/p2_ico_back.png?v=2" alt="" />
+        </button>
+
+        <div class="p2-brand" data-audit-id="P2.toolbar.brand">
+          <img class="p2-brand-lockup" src="./assets/p2/p2_brand_lockup.png?v=2" alt="Inclusave — News, Safety, Learn" />
+        </div>
+
+        <div class="p2-toolbar-actions">
+          <button type="button" class="p2-icon-btn" id="p2-btn-search" data-audit-id="P2.toolbar.search" aria-label="Search stories and signs" title="Search">
+            <img class="p2-ico-img p2-ico-search" src="./assets/p2/p2_ico_search.png?v=2" alt="" />
+          </button>
+          <button type="button" class="p2-icon-btn p2-notif-btn" id="p2-btn-notif" data-audit-id="P2.toolbar.notifications" aria-label="Notifications" title="Alerts & Notifications">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+              <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5Z" stroke="#E2E8F0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="#E2E8F0" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button type="button" class="p2-avatar-btn" id="p2-btn-avatar" data-audit-id="P2.toolbar.avatar" aria-label="Profile and learning preferences" title="Profile & Preferences">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+              <circle cx="12" cy="8.2" r="3.6" fill="#E2E8F0"/>
+              <path d="M5.2 19.4c0-3.3 3-5.6 6.8-5.6s6.8 2.3 6.8 5.6" fill="#E2E8F0"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Main P2 Learning Viewport -->
+      <div class="p2-scroll-area" id="p2-scroll-area">
+        <!-- 7–8. Story Header -->
+        <section class="p2-story-head">
+          <div class="p2-story-badges">
+            <span class="p2-breaking-badge" id="p2-breaking-badge" data-audit-id="P2.story.breakingBadge">BREAKING</span>
+            <span class="p2-gate-pill hidden" id="p2-gate-pill">TSL SYNCED</span>
+          </div>
+          <h2 class="p2-headline" id="p2-headline" data-audit-id="P2.story.headline">
+            Port of Spain: New School<br/>Opens for Deaf Students
+          </h2>
+        </section>
+
+        <!-- 9–15. Dual-Pane Synchronized Video Player -->
+        <section class="p2-player-frame" id="p2-player-container" data-audit-id="P2.player.container">
+          <!-- Left: News Subject Pane (56%) -->
+          <div class="p2-pane p2-news-pane" id="p2-news-pane" data-audit-id="P2.player.newsPane">
+            <video id="p2-news-video" class="p2-video" poster="./assets/p2/p2_news_poster.png?v=2" playsinline muted preload="auto"
+              controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;"></video>
+            <img id="p2-news-scrub-img" class="p2-scrub-img hidden" alt="" />
+            <span class="p2-live-badge" id="p2-live-badge" data-audit-id="P2.player.liveBadge">
+              <span class="p2-live-arrow">&#10140;</span> LIVE
+            </span>
+            <button type="button" class="p2-fs-btn p2-fs-news" id="p2-fs-news" data-audit-id="P2.player.newsFullscreen" aria-label="Expand news video" title="Expand / restore news video">
+              <img class="p2-ico-fs" src="./assets/p2/p2_ico_fs.png?v=2" alt="" />
+            </button>
+            <div class="p2-cap-overlay" id="p2-news-cap"></div>
+          </div>
+
+          <!-- Right: Sign Interpreter Pane (44%) -->
+          <div class="p2-pane p2-sign-pane" id="p2-sign-pane" data-audit-id="P2.player.signPane">
+            <video id="p2-sign-video" class="p2-video" poster="./assets/p2/p2_sign_poster.png?v=2" playsinline muted preload="auto"
+              controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;"></video>
+            <img id="p2-sign-scrub-img" class="p2-scrub-img hidden" alt="" />
+            <button type="button" class="p2-fs-btn p2-fs-sign" id="p2-fs-sign" data-audit-id="P2.player.signFullscreen" aria-label="Expand sign interpreter" title="Expand / restore sign pane">
+              <img class="p2-ico-fs-sm" src="./assets/p2/p2_ico_fs.png?v=2" alt="" />
+            </button>
+            <div class="p2-sign-top-right">
+              <span class="p2-sign-lang-badge" id="p2-sign-lang-badge" data-audit-id="P2.player.signLanguageBadge">TSL</span>
+            </div>
+            <div class="p2-cap-overlay p2-cap-signer" id="p2-sign-cap"></div>
+          </div>
+        </section>
+
+        <!-- 16–18. Transport Scrub Row -->
+        <section class="p2-transport-row" aria-label="Playback Timeline">
+          <button type="button" class="p2-time-btn" id="p2-time-display" data-audit-id="P2.transport.elapsed" title="Tap to Play / Pause">
+            00:00 / 00:04
+          </button>
+          <div class="p2-seek-wrap" id="p2-seek-track" data-audit-id="P2.transport.seekTrack" role="slider" aria-label="Video timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <div class="p2-seek-rail">
+              <div class="p2-seek-fill" id="p2-seek-fill" style="width: 0%;"></div>
+              <div class="p2-seek-markers" id="p2-seek-markers"></div>
+            </div>
+            <div class="p2-seek-thumb" id="p2-seek-thumb" data-audit-id="P2.transport.seekThumb" style="left: 0%;"></div>
+          </div>
+        </section>
+
+        <!-- Enhanced Learn Video Controls Dock (Circle-arrow seek icons + Study controls) -->
+        <section class="p2-ctrl-dock" aria-label="Learn video playback controls">
+          <div class="p2-ctrl-group">
+            <button type="button" class="p2-ctrl-btn p2-ctrl-play" id="p2-btn-playpause" title="Play / Pause" aria-label="Play or Pause">&#9654;</button>
+            <button type="button" class="p2-ctrl-btn p2-ctrl-circ" id="p2-btn-rew5" title="Rewind 5 seconds" aria-label="Rewind 5 seconds">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 8.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 4.5v4.3h4.3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="15.2" text-anchor="middle" fill="currentColor" font-size="7.6" font-weight="800" font-family="system-ui,sans-serif">5</text></svg>
+            </button>
+            <button type="button" class="p2-ctrl-btn p2-ctrl-circ" id="p2-btn-fwd5" title="Forward 5 seconds" aria-label="Forward 5 seconds">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3l2.2 2.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 4.5v4.3h-4.3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="15.2" text-anchor="middle" fill="currentColor" font-size="7.6" font-weight="800" font-family="system-ui,sans-serif">5</text></svg>
+            </button>
+          </div>
+          <div class="p2-ctrl-group">
+            <button type="button" class="p2-ctrl-btn" id="p2-btn-speed" title="Cycle Playback Speed (0.5x, 0.75x, 1.0x, 1.25x)" aria-label="Playback Speed">0.7&times;</button>
+            <button type="button" class="p2-ctrl-btn" id="p2-btn-loop" title="Loop Full Video" aria-label="Loop Video">&#128257;</button>
+            <button type="button" class="p2-ctrl-btn active" id="p2-btn-cc" title="Toggle Captions" aria-label="Toggle Captions">CC</button>
+            <button type="button" class="p2-ctrl-btn" id="p2-btn-mute" title="Mute / Unmute Audio (for hearing users)" aria-label="Mute or Unmute">&#128263;</button>
+            <button type="button" class="p2-ctrl-btn" id="p2-btn-fs" title="Fullscreen Player" aria-label="Fullscreen">&#x26F6;</button>
+          </div>
+        </section>
+
+        <!-- 19–21. Mode Pills Row (Exact sliced Dual View icons) -->
+        <section class="p2-mode-row" role="tablist" aria-label="Playback study mode">
+          <button type="button" class="p2-mode-pill" data-mode="play_together" id="p2-mode-together" data-audit-id="P2.actions.playTogether" role="tab" aria-selected="false">
+            <img class="p2-mode-ico" src="./assets/p2/p2_ico_play_together.png?v=2" alt="" />
+            <span>Play Together</span>
+          </button>
+          <button type="button" class="p2-mode-pill active" data-mode="study_sign" id="p2-mode-sign" data-audit-id="P2.actions.studySign" role="tab" aria-selected="true">
+            <img class="p2-mode-ico" src="./assets/p2/p2_ico_study_sign.png?v=2" alt="" />
+            <span>Study Sign</span>
+          </button>
+          <button type="button" class="p2-mode-pill" data-mode="study_video" id="p2-mode-video" data-audit-id="P2.actions.studyVideo" role="tab" aria-selected="false">
+            <img class="p2-mode-ico" src="./assets/p2/p2_ico_study_video.png?v=2" alt="" />
+            <span>Study Video</span>
+          </button>
+        </section>
+
+        <!-- 22–41. Learn: This Segment Container -->
+        <section class="p2-learn-card" id="p2-learn-container" data-audit-id="P2.learn.container">
+          <!-- 23. Learn Heading -->
+          <div class="p2-learn-head" data-audit-id="P2.learn.heading">
+            <div class="p2-learn-title-grp">
+              <img class="p2-grad-ico" src="./assets/p2/p2_ico_grad_cap.png?v=2" alt="" />
+              <h3>Learn: This Segment</h3>
+            </div>
+            <div class="p2-seg-stepper" id="p2-seg-stepper" title="Switch segment">
+              <button type="button" class="p2-seg-step-btn" id="p2-prev-seg" title="Previous segment">&lsaquo;</button>
+              <span id="p2-seg-label">1 / 2</span>
+              <button type="button" class="p2-seg-step-btn" id="p2-next-seg" title="Next segment">&rsaquo;</button>
+            </div>
+          </div>
+
+          <!-- 24–28. Segmented Tab Bar (Meaning | English | TSL | More) -->
+          <div class="p2-tab-bar" role="tablist" aria-label="Learning lenses" data-audit-id="P2.learn.tabBar">
+            <button type="button" class="p2-tab active" data-tab="meaning" data-audit-id="P2.learn.tab.meaning" role="tab" aria-selected="true">Meaning</button>
+            <button type="button" class="p2-tab" data-tab="english" data-audit-id="P2.learn.tab.english" role="tab" aria-selected="false">English</button>
+            <button type="button" class="p2-tab" data-tab="tsl" data-audit-id="P2.learn.tab.tsl" role="tab" aria-selected="false">TSL</button>
+            <button type="button" class="p2-tab" data-tab="more" data-audit-id="P2.learn.tab.more" role="tab" aria-selected="false">More</button>
+          </div>
+
+          <!-- 29–33. Dynamic Tab Content Area (Meaning Card default) -->
+          <div class="p2-meaning-card" id="p2-meaning-card" data-audit-id="P2.meaning.card">
+            <div class="p2-meaning-head-row">
+              <h4 class="p2-meaning-title" id="p2-meaning-title" data-audit-id="P2.meaning.title">What does this mean?</h4>
+              <button type="button" class="p2-kw-reset hidden" id="p2-kw-reset">Full Segment</button>
+            </div>
+            <div class="p2-meaning-body" id="p2-tab-panel-body">
+              <div class="p2-meaning-grid">
+                <div class="p2-meaning-preview" id="p2-meaning-preview" data-audit-id="P2.meaning.preview">
+                  <video id="p2-preview-video" class="p2-preview-vid" poster="./assets/p2/meaning_signer_poster.png?v=2" playsinline muted preload="metadata"
+                    controlsList="nodownload" disablePictureInPicture oncontextmenu="return false;"></video>
+                  <button type="button" class="p2-preview-play" id="p2-meaning-preview-play" data-audit-id="P2.meaning.previewPlay" aria-label="Play explanation signer clip">
+                    <span class="p2-play-circle">
+                      <img src="./assets/p2/p2_nav_watch.png?v=2" alt="" />
+                    </span>
+                  </button>
+                </div>
+                <p class="p2-meaning-text" id="p2-meaning-explanation" data-audit-id="P2.meaning.explanation">
+                  The signer is explaining that a new school for Deaf students has opened.
+                </p>
+              </div>
+              <div class="p2-gloss-row" id="p2-gloss-row" aria-label="TSL Gloss Breakdown">
+                <span class="p2-gloss-pill">NEW</span>
+                <span class="p2-gloss-pill">SCHOOL</span>
+                <span class="p2-gloss-pill">OPEN</span>
+                <span class="p2-gloss-pill">DEAF</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 34–39. Key Words & Phrases -->
+          <div class="p2-keywords-box" id="p2-keywords-container" data-audit-id="P2.keywords.container">
+            <div class="p2-keywords-head-row">
+              <h4 class="p2-keywords-heading" data-audit-id="P2.keywords.heading">Key Signs &amp; Phrases</h4>
+            </div>
+            <div class="p2-keywords-grid" id="p2-keywords-grid"></div>
+          </div>
+
+          <!-- Build TTSL Together — Community Campaigns CTA -->
+          <a href="./campaigns.html" class="p2-campaign-banner" aria-label="Open Build TTSL Together Community Campaigns">
+            <div class="p2-camp-ico" aria-hidden="true">&#128101;</div>
+            <div class="p2-camp-txt">
+              <strong>Build TTSL Together &bull; Campaigns</strong>
+              <span>Record signs, vote on consensus &amp; grow the TTSL Dictionary</span>
+            </div>
+            <span class="p2-camp-arr" aria-hidden="true">&rsaquo;</span>
+          </a>
+
+          <!-- 40–41. Dual Bottom CTAs (Exact sliced Replay & Bookmark icons) -->
+          <div class="p2-cta-row">
+            <button type="button" class="p2-cta-replay" id="p2-btn-replay" data-audit-id="P2.learn.replaySegment">
+              <img class="p2-cta-ico" src="./assets/p2/p2_ico_replay.png?v=2" alt="" />
+              <span>Replay Segment</span>
+            </button>
+            <button type="button" class="p2-cta-save" id="p2-btn-add-learning" data-audit-id="P2.learn.addToLearning">
+              <img class="p2-cta-ico" src="./assets/p2/p2_ico_bookmark.png?v=2" alt="" />
+              <span id="p2-save-label">Add to My Learning</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Toast Feedback Banner -->
+      <div class="p2-toast hidden" id="p2-toast" role="status" aria-live="polite"></div>
+
+      <!-- Bottom bar: Unified Flagship Matte-Obsidian v3 -->
+      <nav id="p2-std-nav" class="bottom-nav p2-std-nav" aria-label="Primary Bottom Navigation">
+        <button type="button" class="bnav-item" data-tab="Home">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M3.5 10.5L12 3.5l8.5 7V20a1.5 1.5 0 0 1-1.5 1.5h-4.5v-5.8a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v5.8H5A1.5 1.5 0 0 1 3.5 20v-9.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          </span>
+          <span>Home</span>
+        </button>
+        <button type="button" class="bnav-item" data-tab="Alerts">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <span id="alert-nav-dot" class="nav-badge hidden">1</span>
+          </span>
+          <span>Alerts</span>
+        </button>
+        <button type="button" class="bnav-item bnav-learn-item active" data-tab="Learn" aria-label="Learn — Contextual Learning">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M12 3L2 8.5l10 5.5 10-5.5L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6 10.8v5.4c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M22 9v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </span>
+          <span class="bnav-learn-lbl">Learn</span>
+        </button>
+        <button type="button" class="bnav-item bnav-compact-only" id="btn-hamburger" aria-label="More destinations menu">
+          <span class="bnav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M4.5 7.5h15M4.5 12h15M4.5 16.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <span>Menu</span>
+        </button>
+      </nav>
+
+      <!-- Modal Sheet inside Phone Frame -->
+      <div class="p2-sheet-backdrop hidden" id="p2-sheet-backdrop" role="dialog" aria-modal="true">
+        <div class="p2-sheet-card" id="p2-sheet-card"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./p2.js?v=20261223i"></script>
+</body>
+</html>

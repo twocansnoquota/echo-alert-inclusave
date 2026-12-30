@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B101B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+  <title>Inclusave — Build TTSL Together (Campaigns)</title>
+  <style>
+    :root {
+      --bg: #070B14;
+      --phone: #0B101B;
+      --card: #141B2D;
+      --surface: #1B253A;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --sky: #38BDF8;
+      --teal: #2DD4BF;
+      --violet: #7C3AED;
+      --violet-hi: #A855F7;
+      --ok: #10B981;
+      --amber: #F59E0B;
+      --coral: #EF4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #131E3A 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      gap: 24px;
+      padding: 18px;
+      justify-content: center;
+      align-items: flex-start;
+      -webkit-font-smoothing: antialiased;
+    }
+    .side {
+      width: 280px;
+      background: #0E1525;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      flex-shrink: 0;
+    }
+    .side h1 { margin: 4px 0 6px; font-size: 1.02rem; font-weight: 600; letter-spacing: -0.02em; }
+    .side p { margin: 0 0 12px; font-size: 0.74rem; color: var(--muted); line-height: 1.45; }
+    .kicker { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; color: #C084FC; text-transform: uppercase; }
+    .step-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+    .step-btn {
+      display: flex; align-items: center; gap: 8px; width: 100%;
+      background: var(--card); border: 1px solid var(--border); color: #CBD5E1;
+      border-radius: 10px; padding: 7px 10px; font-size: 0.74rem; font-weight: 500;
+      cursor: pointer; text-align: left; transition: border-color .15s, background .15s;
+    }
+    .step-btn.active { background: rgba(124, 58, 237, 0.28); border-color: #A855F7; color: #fff; font-weight: 600; }
+    .step-num {
+      width: 20px; height: 20px; border-radius: 50%; background: var(--surface);
+      display: grid; place-items: center; font-size: 0.66rem; font-weight: 700; flex-shrink: 0;
+    }
+    .step-btn.active .step-num { background: var(--violet); color: #fff; }
+    .side-link {
+      display: block; text-align: center; text-decoration: none; padding: 8px 10px;
+      border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-size: 0.74rem; font-weight: 600; margin-top: 6px;
+    }
+
+    /* Mobile Phone Shell */
+    .phone {
+      width: 375px; height: 790px; background: var(--phone);
+      border: 8px solid #1E293B; border-radius: 34px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.68);
+      display: flex; flex-direction: column; overflow: hidden; position: relative;
+    }
+    .sys-bar {
+      display: flex; justify-content: space-between; padding: 8px 18px 2px;
+      font-size: 0.68rem; font-weight: 600; color: #CBD5E1;
+    }
+    /* Top Nav (Matches v3 98%+) */
+    .top-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 14px 6px; background: var(--phone);
+    }
+    .top-brand { display: flex; align-items: center; gap: 8px; }
+    .top-brand-title { font-size: 0.98rem; font-weight: 600; letter-spacing: -0.02em; color: #F8FAFC; }
+    .top-brand-sub { font-size: 0.62rem; color: var(--muted); font-weight: 500; }
+    .top-icons { display: flex; align-items: center; gap: 12px; color: #CBD5E1; }
+    .icon-btn {
+      background: transparent; border: none; color: #CBD5E1; padding: 2px; cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .avatar-dot {
+      width: 28px; height: 28px; border-radius: 50%; background: #1E293B;
+      border: 1px solid rgba(148,163,184,0.35); display: grid; place-items: center; color: #E2E8F0;
+    }
+    /* Sub-header */
+    .sub-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 14px 8px;
+    }
+    .sub-hdr-left { display: flex; align-items: center; gap: 8px; }
+    .sub-title { font-size: 0.96rem; font-weight: 600; letter-spacing: -0.02em; color: #F8FAFC; }
+    .jump-btn {
+      background: #1B253A; border: 1px solid rgba(192,132,252,0.4); color: #E9D5FF;
+      border-radius: 999px; padding: 4px 10px; font-size: 0.66rem; font-weight: 600; cursor: pointer;
+    }
+    .jump-drawer {
+      background: #0E1525; border-bottom: 1px solid var(--border); padding: 8px 12px 10px;
+      display: none; flex-direction: column; gap: 6px;
+    }
+    .jump-drawer.open { display: flex; }
+    .jump-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .jump-chip {
+      background: #141B2D; border: 1px solid var(--border); color: #CBD5E1;
+      border-radius: 8px; padding: 5px 6px; font-size: 0.64rem; font-weight: 500;
+      cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .jump-chip.active { background: #6D28D9; border-color: #C084FC; color: #fff; font-weight: 600; }
+    .jump-chip.done { border-color: rgba(16,185,129,0.45); color: #6EE7B7; }
+    .viewport {
+      flex: 1; overflow-y: auto; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 11px;
+    }
+
+    /* Screen 1: Learn & Contribute Hero + 2x2 Gradient Tiles */
+    .l1-hero {
+      position: relative; border-radius: 18px; overflow: hidden;
+      background: radial-gradient(circle at 50% 18%, rgba(124, 58, 237, 0.36), #101727 72%);
+      border: 1px solid rgba(168, 85, 247, 0.25); padding: 14px 14px 0;
+      text-align: center;
+    }
+    .l1-hero h2 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+    .l1-hero p { margin: 0 0 10px; font-size: 0.72rem; color: #CBD5E1; line-height: 1.4; }
+    .l1-signer {
+      width: 100%; height: 148px; border-radius: 12px 12px 0 0; overflow: hidden;
+      position: relative;
+    }
+    .l1-signer img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+    .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hub-tile {
+      border-radius: 16px; padding: 16px 12px 14px; color: #F8FAFC; text-align: center;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      border: 1px solid rgba(148,163,184,0.16); transition: transform .12s;
+    }
+    .hub-tile:hover { transform: translateY(-1px); }
+    .hub-tile.ocean { background: linear-gradient(155deg, #0E4D7A 0%, #0C253D 100%); }
+    .hub-tile.teal { background: linear-gradient(155deg, #115E6B 0%, #0D2632 100%); }
+    .hub-tile.violet {
+      background: linear-gradient(155deg, #6D28D9 0%, #2E1065 100%);
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      box-shadow: 0 6px 20px rgba(109, 40, 217, 0.32);
+    }
+    .hub-tile.slate { background: linear-gradient(155deg, #15495C 0%, #0E1F2D 100%); }
+    .hub-tile strong { font-size: 0.84rem; font-weight: 600; letter-spacing: -0.01em; }
+    .hub-tile span { font-size: 0.66rem; color: #CBD5E1; line-height: 1.3; }
+
+    /* Segmented Tabs */
+    .seg-row { display: flex; align-items: center; gap: 6px; }
+    .seg-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 500;
+      background: #141B2D; border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .seg-pill.active { background: var(--violet); border-color: #A855F7; color: #fff; font-weight: 600; }
+    .seg-pill.new-btn { margin-left: auto; background: #13313B; border-color: rgba(45,212,191,0.35); color: #5EEAD4; font-weight: 600; }
+
+    /* Screen 2: Featured Trinidad Landscape Campaign Card */
+    .camp-hero-card {
+      position: relative; border-radius: 16px; overflow: hidden;
+      min-height: 190px; display: flex; flex-direction: column; justify-content: flex-end;
+      border: 1px solid rgba(148,163,184,0.22); cursor: pointer;
+    }
+    .camp-hero-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    }
+    .camp-hero-scrim {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(11,16,27,0.12) 0%, rgba(11,16,27,0.72) 48%, rgba(11,16,27,0.96) 100%);
+    }
+    .camp-hero-body { position: relative; z-index: 2; padding: 14px; }
+    .camp-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .camp-kicker { font-size: 0.68rem; color: #5EEAD4; font-weight: 600; margin-bottom: 2px; }
+    .camp-title { font-size: 0.96rem; font-weight: 600; letter-spacing: -0.02em; color: #F8FAFC; }
+    .camp-desc { font-size: 0.71rem; color: #CBD5E1; margin: 4px 0 10px; line-height: 1.38; }
+    .circle-go {
+      width: 28px; height: 28px; border-radius: 50%; background: rgba(248,250,252,0.92);
+      color: #0B101B; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .prog-meta { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 600; color: #E2E8F0; margin-bottom: 5px; }
+    .prog-bar { height: 7px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; }
+    .prog-fill { height: 100%; background: linear-gradient(90deg, #10B981, #2DD4BF); border-radius: 999px; }
+
+    /* Other Campaigns & Word List Rows */
+    .sec-label { font-size: 0.78rem; font-weight: 600; color: #CBD5E1; margin: 2px 0 -2px; }
+    .list-card {
+      display: flex; align-items: center; gap: 11px; width: 100%;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 12px; color: var(--text); text-align: left; cursor: pointer;
+    }
+    .list-card:hover { border-color: rgba(56,189,248,0.45); }
+    .sq-ico {
+      width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .sq-ico.teal { background: #0E5A7A; color: #E0F2FE; }
+    .sq-ico.violet { background: #6D28D9; color: #F3E8FF; }
+    .sq-ico.amber { background: #D97706; color: #FEF3C7; }
+    .sq-ico.sky { background: rgba(56,189,248,0.16); color: #38BDF8; }
+    .sq-ico.green { background: rgba(16,185,129,0.18); color: #34D399; }
+    .row-main { flex: 1; min-width: 0; }
+    .row-title { font-size: 0.84rem; font-weight: 600; color: #F8FAFC; }
+    .row-sub { font-size: 0.69rem; color: var(--muted); margin-top: 2px; }
+    .status-pill {
+      font-size: 0.64rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; flex-shrink: 0;
+    }
+    .status-pill.pending { background: rgba(245, 158, 11, 0.2); color: #FCD34D; }
+    .status-pill.accepted { background: rgba(16, 185, 129, 0.22); color: #6EE7B7; }
+    .status-pill.review { background: rgba(148, 163, 184, 0.22); color: #CBD5E1; }
+
+    /* Cards, Viewfinder, Stepper, Buttons */
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .panel h3 { margin: 0 0 6px; font-size: 0.9rem; font-weight: 600; }
+    .panel p { margin: 0 0 8px; font-size: 0.74rem; color: #CBD5E1; line-height: 1.45; }
+    .chk-item { display: flex; align-items: center; gap: 9px; font-size: 0.76rem; color: #E2E8F0; padding: 5px 0; }
+    .chk-dot {
+      width: 18px; height: 18px; border-radius: 50%; background: #10B981; color: #052E16;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .cta-btn {
+      width: 100%; padding: 12px 16px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #7C3AED, #6D28D9); color: #fff;
+      font-weight: 600; font-size: 0.84rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
+    }
+    .cta-btn.secondary { background: var(--surface); border: 1px solid var(--border); box-shadow: none; }
+    .cta-btn.emerald { background: linear-gradient(135deg, #059669, #10B981); box-shadow: 0 6px 16px rgba(16,185,129,0.28); }
+    .cta-btn.coral { background: linear-gradient(135deg, #DC2626, #EF4444); box-shadow: none; }
+
+    /* Search Input */
+    .search-box {
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+      background: #141B2D; border: 1px solid var(--border); border-radius: 999px;
+    }
+    .search-box input {
+      flex: 1; background: transparent; border: none; outline: none; color: #F8FAFC; font-size: 0.78rem;
+    }
+    .input {
+      width: 100%; padding: 9px 11px; border-radius: 10px;
+      background: #0B101B; border: 1px solid var(--border); color: var(--text); font-size: 0.78rem;
+    }
+
+    /* 4-Corner Viewfinder Frame */
+    .vf-frame {
+      position: relative; width: 100%; height: 175px; border-radius: 14px; overflow: hidden;
+      background: #050810;
+    }
+    .vf-frame img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+    .vf-corner { position: absolute; width: 18px; height: 18px; border-color: rgba(248,250,252,0.8); border-style: solid; border-width: 0; pointer-events: none; }
+    .vf-tl { top: 10px; left: 10px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 5px; }
+    .vf-tr { top: 10px; right: 10px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 5px; }
+    .vf-bl { bottom: 10px; left: 10px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 5px; }
+    .vf-br { bottom: 10px; right: 10px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 5px; }
+    .rec-badge {
+      position: absolute; top: 10px; right: 12px; background: rgba(11,16,27,0.82);
+      border-radius: 999px; padding: 3px 9px; font-size: 0.68rem; font-weight: 600;
+      display: flex; align-items: center; gap: 5px; color: #fff;
+    }
+    .rec-dot { width: 7px; height: 7px; border-radius: 50%; background: #EF4444; }
+
+    /* 3-Step Pill Bar */
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .st-pill {
+      text-align: center; padding: 6px 4px; border-radius: 999px; font-size: 0.68rem; font-weight: 600;
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    }
+    .st-pill.active { background: var(--violet); color: #fff; border-color: #A855F7; }
+
+    /* Camera Transport */
+    .rec-controls { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 6px 0; }
+    .rec-side { display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; border: none; color: #CBD5E1; cursor: pointer; font-size: 0.68rem; }
+    .rec-side-circle {
+      width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid rgba(148,163,184,0.45);
+      display: grid; place-items: center; color: #E2E8F0;
+    }
+    .rec-shutter {
+      width: 58px; height: 58px; border-radius: 50%; border: 3px solid #F8FAFC;
+      background: #EF4444; cursor: pointer; display: grid; place-items: center;
+      box-shadow: 0 0 0 4px rgba(239,68,68,0.22);
+    }
+    .rec-shutter-inner { width: 20px; height: 20px; border-radius: 4px; background: #fff; }
+    .rec-shutter.idle .rec-shutter-inner { border-radius: 50%; width: 22px; height: 22px; }
+
+    /* Consensus Bars */
+    .bar-row { display: flex; align-items: center; gap: 10px; margin: 7px 0; }
+    .bar-lbl { width: 24px; height: 24px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; }
+    .bar-track { flex: 1; height: 8px; background: #0B101B; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Unified Matte-Obsidian Bottom Navbar (100% Match) */
+    .bnav {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      padding: 6px 8px 8px; background: #0E1525; border-top: 1px solid var(--border);
+    }
+    .bnav a, .bnav button {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; font-size: 0.66rem; font-weight: 600;
+      text-decoration: none; cursor: pointer;
+    }
+    .bnav .active {
+      background: var(--surface); border-color: rgba(56,189,248,0.3); color: var(--sky);
+    }
+    .bnav .active span { color: var(--text); font-weight: 700; }
+    @media (max-width: 720px) { .side { display: none; } body { padding: 0; } .phone { width: 100%; height: 100vh; border: none; border-radius: 0; } }
+  </style>
+</head>
+<body>
+  <aside class="side">
+    <div class="kicker">TTSL Dictionary &amp; AI Dataset</div>
+    <h1>Build TTSL Together</h1>
+    <p>Complete 12-screen community campaign workflow faithfully matching Inclusave's matte-obsidian DHH design system.</p>
+    <div class="step-list" id="sideStepList"></div>
+    <a class="side-link" href="./">&larr; Back to Echo Alert Home</a>
+    <a class="side-link" href="./p2.html">Open Inclusave Learn &rarr;</a>
+  </aside>
+
+  <main class="phone" aria-label="Build TTSL Together Mobile App">
+    <div class="sys-bar"><span>4:24</span><span>5G &#9679; 94%</span></div>
+
+    <header class="top-nav">
+      <div class="top-brand">
+        <button type="button" class="icon-btn" onclick="goBack()" aria-label="Back">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div>
+          <div class="top-brand-title">Inclusave</div>
+          <div class="top-brand-sub">Learn &bull; TTSL Campaigns</div>
+        </div>
+      </div>
+      <div class="top-icons">
+        <button type="button" class="icon-btn" onclick="setStep(4)" aria-label="Search">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.9"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="icon-btn" onclick="window.location.href='./alerts_hub.html'" aria-label="Alerts">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+        <div class="avatar-dot">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.5c1.2-3 3.7-4.5 6.5-4.5s5.3 1.5 6.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+    </header>
+
+    <div class="sub-hdr" id="subHdr"></div>
+    <div class="jump-drawer" id="jumpDrawer"></div>
+    <div class="viewport" id="vp"></div>
+
+    <nav class="bnav" aria-label="Primary Navigation">
+      <a href="./">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M3.5 10.5L12 3.5l8.5 7V20a1.5 1.5 0 0 1-1.5 1.5h-4.5v-5.8a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v5.8H5A1.5 1.5 0 0 1 3.5 20v-9.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="./alerts_hub.html">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        <span>Alerts</span>
+      </a>
+      <a href="./p2.html" class="active">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M12 3L2 8.5l10 5.5 10-5.5L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6 10.8v5.4c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M22 9v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        <span>Learn</span>
+      </a>
+      <button type="button" onclick="setStep(2)">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M4.5 7.5h15M4.5 12h15M4.5 16.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Menu</span>
+      </button>
+    </nav>
+  </main>
+
+  <script>
+    const SVG = {
+      book: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 0 2 20V5.5Z" stroke="currentColor" stroke-width="1.8"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5h6A2.5 2.5 0 0 1 22 20V5.5Z" stroke="currentColor" stroke-width="1.8"/></svg>`,
+      group: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3 19c.7-2.8 3-4.5 6-4.5s5.3 1.7 6 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="9.5" r="2.3" stroke="currentColor" stroke-width="1.8"/><path d="M16.5 14.8c2 .4 3.7 1.7 4.3 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+      layers: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M12 3l9 4.8-9 4.8-9-4.8L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 12.2l9 4.8 9-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 16.5l9 4.8 9-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      target: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><circle cx="12" cy="12" r="9" stroke="#F87171" stroke-width="1.8"/><circle cx="12" cy="12" r="5" stroke="#FCA5A5" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="#F87171"/></svg>`,
+      handshake: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M7 11l3-3 4 4 3-3M3 12l4-4M21 12l-4-4M8 16l2 2 6-6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      food: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M7 3v7a2 2 0 0 1-2 2v9M5 3v4M9 3v4M16 3v18M16 3c2 1 3 3.2 3 6s-1 4-3 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      rain: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M7 15a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.3 8.5 3.5 3.5 0 0 1 17 15H7Z" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 18l-1 3M12.5 18l-1 3M16.5 18l-1 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+      school: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M3 10l9-5 9 5M5 11v8h14v-8M10 19v-5h4v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      waves: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M3 11c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+      check: `<svg viewBox="0 0 24 24" width="12" height="12" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      cam: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg>`,
+      chev: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      retake: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5M4 4v4.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      play: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13l10-6.5-10-6.5Z"/></svg>`,
+      db: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none"><ellipse cx="12" cy="6" rx="7.5" ry="3" stroke="#C084FC" stroke-width="1.9"/><path d="M4.5 6v12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6" stroke="#C084FC" stroke-width="1.9"/><path d="M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3" stroke="#C084FC" stroke-width="1.9"/></svg>`
+    };
+
+    const STEPS = [
+      { id: 1, title: "Learn & Contribute", short: "Learn Home" },
+      { id: 2, title: "Build TTSL Together", short: "Campaigns" },
+      { id: 3, title: "Current Campaign", short: "Campaign Overview" },
+      { id: 4, title: "Word List", short: "Word List" },
+      { id: 5, title: "Word Details", short: "Word Details" },
+      { id: 6, title: "Record Contribution", short: "Record Sign" },
+      { id: 7, title: "Review & Submit", short: "Review & Submit" },
+      { id: 8, title: "Community Vote", short: "Community Vote" },
+      { id: 9, title: "Consensus Result", short: "Consensus Result" },
+      { id: 10, title: "Linguistic Review", short: "Linguistic Review" },
+      { id: 11, title: "Dictionary Entry", short: "Dictionary Entry" },
+      { id: 12, title: "From Community to AI", short: "Build AI Model" }
+    ];
+
+    const DEFAULT_CAMPAIGNS = [
+      { id: "everyday-1", title: "Everyday Words – Phase 1", desc: "Help define, document and agree on common TTSL expressions.", done: 128, total: 250, weeks: 3, ico: "target", tone: "teal" },
+      { id: "greetings", title: "Greetings & Courtesy", desc: "12 words · Active", done: 12, total: 20, weeks: 2, ico: "handshake", tone: "teal" },
+      { id: "family", title: "Family & People", desc: "34 words · Active", done: 34, total: 50, weeks: 4, ico: "group", tone: "violet" },
+      { id: "food", title: "Food & Everyday Life", desc: "30 words · Active", done: 30, total: 40, weeks: 2, ico: "food", tone: "amber" }
+    ];
+
+    const WORDS = [
+      { id: "rainfall", word: "Rainfall", meaning: "The act of rain falling from the sky.", status: "Pending", ico: "rain", tone: "sky", examples: ["Heavy rainfall.", "Rainfall may cause flooding.", "The rainfall will continue today."] },
+      { id: "family", word: "Family", meaning: "A group of related people.", status: "Accepted", ico: "group", tone: "violet", examples: ["My family lives in Arima.", "Notify family during alerts."] },
+      { id: "school", word: "School", meaning: "A place for learning.", status: "Pending", ico: "school", tone: "green", examples: ["New school opens for Deaf students in Port of Spain."] },
+      { id: "help", word: "Help", meaning: "Support or assistance.", status: "In Review", ico: "handshake", tone: "teal", examples: ["Request emergency help via Text 999 Relay."] },
+      { id: "flooding", word: "Flooding", meaning: "Water covering normally dry land.", status: "Pending", ico: "waves", tone: "sky", examples: ["Move to higher ground during flash flooding."] }
+    ];
+
+    const SAVED_PROGRESS = JSON.parse(localStorage.getItem("inclusave_campaign_progress_v2") || "null") || {};
+    let state = {
+      step: SAVED_PROGRESS.step || 2,
+      maxStep: SAVED_PROGRESS.maxStep || 2,
+      jumpOpen: false,
+      campaigns: JSON.parse(localStorage.getItem("inclusave_campaigns_v2") || "null") || DEFAULT_CAMPAIGNS,
+      activeCampaignId: SAVED_PROGRESS.activeCampaignId || "everyday-1",
+      activeWordId: SAVED_PROGRESS.activeWordId || "rainfall",
+      wordFilter: SAVED_PROGRESS.wordFilter || "All",
+      wordSearch: "",
+      recording: false,
+      recSeconds: 24,
+      submissionIdx: 0,
+      votes: SAVED_PROGRESS.votes || { A: 62, B: 20, C: 10 },
+      showNewCampaign: false
+    };
+    let recTimer = null;
+
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+    function activeCampaign() { return state.campaigns.find(c => c.id === state.activeCampaignId) || state.campaigns[0]; }
+    function activeWord() { return WORDS.find(w => w.id === state.activeWordId) || WORDS[0]; }
+    function saveCampaigns() {
+      localStorage.setItem("inclusave_campaigns_v2", JSON.stringify(state.campaigns));
+      localStorage.setItem("inclusave_campaign_progress_v2", JSON.stringify({
+        step: state.step,
+        maxStep: Math.max(state.maxStep || 1, state.step),
+        activeCampaignId: state.activeCampaignId,
+        activeWordId: state.activeWordId,
+        wordFilter: state.wordFilter,
+        votes: state.votes,
+        savedAt: new Date().toISOString()
+      }));
+    }
+
+    function setStep(n) {
+      state.step = Math.max(1, Math.min(12, n));
+      state.maxStep = Math.max(state.maxStep || 1, state.step);
+      state.jumpOpen = false;
+      if (state.step !== 6 && recTimer) { clearInterval(recTimer); recTimer = null; state.recording = false; }
+      saveCampaigns();
+      render();
+    }
+    function goBack() { if (state.step > 1) setStep(state.step - 1); else window.location.href = "./p2.html"; }
+    function toggleRec() {
+      state.recording = !state.recording;
+      if (state.recording) {
+        state.recSeconds = 0;
+        recTimer = setInterval(() => {
+          state.recSeconds++;
+          const el = document.getElementById("recTimer");
+          if (el) el.textContent = "00:" + String(state.recSeconds).padStart(2, "0");
+        }, 1000);
+      } else if (recTimer) { clearInterval(recTimer); recTimer = null; }
+      render();
+    }
+    function createCampaign(e) {
+      e.preventDefault();
+      const title = document.getElementById("ncTitle").value.trim();
+      const desc = document.getElementById("ncDesc").value.trim();
+      const total = Math.max(10, Number(document.getElementById("ncTotal").value) || 50);
+      if (!title) return;
+      const nc = { id: "camp-" + Date.now(), title, desc: desc || "Community-led TTSL collection.", done: 0, total, weeks: 3, ico: "group", tone: "violet" };
+      state.campaigns.unshift(nc);
+      state.activeCampaignId = nc.id;
+      state.showNewCampaign = false;
+      saveCampaigns();
+      setStep(3);
+    }
+
+    function render() {
+      document.getElementById("sideStepList").innerHTML = STEPS.map(s => `
+        <button type="button" class="step-btn ${s.id === state.step ? 'active' : ''}" onclick="setStep(${s.id})">
+          <span class="step-num">${s.id}</span><span>${s.short}</span>
+        </button>
+      `).join("");
+
+      const st = STEPS[state.step - 1];
+      const camp = activeCampaign();
+      const w = activeWord();
+      const pct = Math.min(100, Math.round((camp.done / Math.max(1, camp.total)) * 100));
+
+      document.getElementById("subHdr").innerHTML = `
+        <div class="sub-hdr-left">
+          <span style="color:#C084FC;display:grid;place-items:center">${state.step === 2 ? SVG.group : SVG.target}</span>
+          <span class="sub-title">${esc(st.title)}</span>
+        </div>
+        <button type="button" class="jump-btn" onclick="state.jumpOpen=!state.jumpOpen;render()">Step ${st.id}/12 &bull; Jump &#9662;</button>
+      `;
+      const jd = document.getElementById("jumpDrawer");
+      jd.className = "jump-drawer" + (state.jumpOpen ? " open" : "");
+      jd.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.66rem;color:#94A3B8">
+          <span>TTSL Dictionary &amp; AI Dataset &bull; Auto-Saved</span>
+          <strong style="color:#6EE7B7">Resume Ready</strong>
+        </div>
+        <div class="jump-grid">
+          ${STEPS.map(s => `<button type="button" class="jump-chip ${s.id === state.step ? 'active' : (s.id < state.step ? 'done' : '')}" onclick="setStep(${s.id})">${s.id}. ${s.short}</button>`).join("")}
+        </div>
+      `;
+
+      const vp = document.getElementById("vp");
+
+      if (state.step === 1) {
+        vp.innerHTML = `
+          <div class="l1-hero">
+            <h2>Learn &amp; Contribute</h2>
+            <p>Learn TTSL, English and help build the TTSL Dictionary and language model together.</p>
+            <div class="l1-signer"><img src="./assets/tsl_signer_sim.jpg" alt="TSL Signer" /></div>
+          </div>
+          <div class="tile-grid">
+            <button type="button" class="hub-tile ocean" onclick="window.location.href='./p2.html'">
+              ${SVG.book}<strong>Learn TTSL</strong><span>Contextual news sign lessons</span>
+            </button>
+            <button type="button" class="hub-tile teal" onclick="window.location.href='./p2.html'">
+              <span style="font-size:1.35rem;font-weight:700;line-height:24px">Aa</span><strong>Learn English</strong><span>Caption &amp; gloss bridge</span>
+            </button>
+            <button type="button" class="hub-tile violet" onclick="setStep(2)">
+              ${SVG.group}<strong>Build TTSL Together</strong><span>${state.campaigns.length} active campaigns</span>
+            </button>
+            <button type="button" class="hub-tile slate" onclick="setStep(11)">
+              ${SVG.layers}<strong>My Learning</strong><span>Saved TTSL dictionary</span>
+            </button>
+          </div>`;
+      } else if (state.step === 2) {
+        const featured = state.campaigns[0];
+        const fPct = Math.min(100, Math.round((featured.done / Math.max(1, featured.total)) * 100));
+        vp.innerHTML = `
+          <div class="seg-row">
+            <button type="button" class="seg-pill active">Campaigns</button>
+            <button type="button" class="seg-pill" onclick="setStep(7)">My Contributions</button>
+            <button type="button" class="seg-pill" onclick="setStep(9)">Results</button>
+            <button type="button" class="seg-pill new-btn" onclick="state.showNewCampaign=!state.showNewCampaign;render()">+ New</button>
+          </div>
+          ${state.showNewCampaign ? `
+            <form class="panel" onsubmit="createCampaign(event)" style="border-color:rgba(45,212,191,0.45)">
+              <h3 style="color:#5EEAD4">Launch Community Campaign</h3>
+              <div style="display:flex;flex-direction:column;gap:7px">
+                <input class="input" id="ncTitle" placeholder="Campaign title (e.g. Emergency Signs Phase 2)" required />
+                <input class="input" id="ncDesc" placeholder="Goal description" />
+                <input class="input" id="ncTotal" type="number" value="100" min="10" max="1000" />
+                <button type="submit" class="cta-btn">Create &amp; Launch Campaign</button>
+              </div>
+            </form>` : ""}
+          <div class="camp-hero-card" onclick="state.activeCampaignId='${featured.id}';setStep(3)">
+            <img class="camp-hero-bg" src="./assets/story_trini_nature.jpg" alt="Trinidad landscape" />
+            <div class="camp-hero-scrim"></div>
+            <div class="camp-hero-body">
+              <div class="camp-hero-top">
+                <div>
+                  <div class="camp-kicker">Current Campaign</div>
+                  <div class="camp-title">${esc(featured.title)}</div>
+                </div>
+                <div class="circle-go">${SVG.chev}</div>
+              </div>
+              <div class="camp-desc">${esc(featured.desc)}</div>
+              <div class="prog-meta"><span>${featured.done} of ${featured.total} words</span><span>${fPct}%</span></div>
+              <div class="prog-bar"><div class="prog-fill" style="width:${fPct}%"></div></div>
+            </div>
+          </div>
+          <div class="sec-label">Other Campaigns</div>
+          ${state.campaigns.slice(1).map(c => `
+            <button type="button" class="list-card" onclick="state.activeCampaignId='${c.id}';setStep(3)">
+              <div class="sq-ico ${c.tone || 'teal'}">${SVG[c.ico] || SVG.group}</div>
+              <div class="row-main">
+                <div class="row-title">${esc(c.title)}</div>
+                <div class="row-sub">${c.done} words &bull; Active</div>
+              </div>
+              <span style="color:#94A3B8">${SVG.chev}</span>
+            </button>
+          `).join("")}`;
+      } else if (state.step === 3) {
+        vp.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="sq-ico" style="background:rgba(248,113,113,0.14)">${SVG.target}</div>
+            <div>
+              <div style="font-size:0.96rem;font-weight:600">${esc(camp.title)}</div>
+              <div style="font-size:0.72rem;color:var(--muted)">${camp.total} words &bull; ${camp.weeks} weeks &bull; ${pct}% complete</div>
+            </div>
+          </div>
+          <div class="seg-row">
+            <button type="button" class="seg-pill active">Overview</button>
+            <button type="button" class="seg-pill" onclick="setStep(4)">Word List</button>
+            <button type="button" class="seg-pill" onclick="setStep(9)">Progress</button>
+          </div>
+          <div class="panel">
+            <h3>Campaign Goal</h3>
+            <p>Capture community usage of key everyday expressions in TTSL, reach consensus, and add them to the Inclusave TTSL Dictionary.</p>
+            <h3 style="margin-top:12px">Your Role</h3>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Record clear TTSL expressions</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Vote on community submissions</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Help refine meanings and regional usage</span></div>
+            <button type="button" class="cta-btn" style="margin-top:12px" onclick="setStep(4)">Browse Word List ${SVG.chev}</button>
+          </div>`;
+      } else if (state.step === 4) {
+        const filtered = WORDS.filter(item =>
+          (state.wordFilter === "All" || item.status === state.wordFilter) &&
+          (!state.wordSearch || item.word.toLowerCase().includes(state.wordSearch.toLowerCase()) || item.meaning.toLowerCase().includes(state.wordSearch.toLowerCase()))
+        );
+        vp.innerHTML = `
+          <div class="search-box">
+            <input placeholder="Search words or meaning" value="${esc(state.wordSearch)}" oninput="state.wordSearch=this.value;render()" />
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" style="color:#94A3B8"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.9"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </div>
+          <div class="seg-row">
+            ${["All", "Pending", "In Review", "Accepted"].map(f => `
+              <button type="button" class="seg-pill ${state.wordFilter === f ? 'active' : ''}" onclick="state.wordFilter='${f}';render()">${f}</button>
+            `).join("")}
+          </div>
+          ${filtered.map(item => `
+            <button type="button" class="list-card" onclick="state.activeWordId='${item.id}';setStep(5)">
+              <div class="sq-ico ${item.tone}">${SVG[item.ico] || SVG.rain}</div>
+              <div class="row-main">
+                <div class="row-title">${esc(item.word)}</div>
+                <div class="row-sub">${esc(item.meaning)}</div>
+              </div>
+              <span class="status-pill ${item.status === 'Accepted' ? 'accepted' : item.status === 'In Review' ? 'review' : 'pending'}">${item.status}</span>
+              <span style="color:#64748B">${SVG.chev}</span>
+            </button>
+          `).join("")}`;
+      } else if (state.step === 5) {
+        vp.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="sq-ico ${w.tone}">${SVG[w.ico] || SVG.rain}</div>
+            <div>
+              <div style="font-size:1.02rem;font-weight:600">${esc(w.word)}</div>
+              <div style="font-size:0.72rem;color:var(--muted)">${esc(w.meaning)}</div>
+            </div>
+          </div>
+          <div class="seg-row">
+            <button type="button" class="seg-pill active">Examples</button>
+            <button type="button" class="seg-pill">Notes</button>
+            <button type="button" class="seg-pill" onclick="setStep(6)">Contribute</button>
+          </div>
+          <div class="vf-frame">
+            <img src="./assets/tsl_signer_sim.jpg" alt="${esc(w.word)} TSL reference" />
+            <div class="vf-corner vf-tl"></div><div class="vf-corner vf-tr"></div><div class="vf-corner vf-bl"></div><div class="vf-corner vf-br"></div>
+          </div>
+          <div class="panel">
+            <h3>Example Usage</h3>
+            ${w.examples.map(ex => `<p>&bull; ${esc(ex)}</p>`).join("")}
+            <button type="button" class="cta-btn" style="margin-top:8px" onclick="setStep(6)">${SVG.cam} Contribute Your Version ${SVG.chev}</button>
+          </div>`;
+      } else if (state.step === 6) {
+        vp.innerHTML = `
+          <div class="stepper">
+            <div class="st-pill active">1 Record</div>
+            <div class="st-pill">2 Review</div>
+            <div class="st-pill">3 Submit</div>
+          </div>
+          <div class="vf-frame" style="height:215px">
+            <img src="./assets/tsl_signer_sim.jpg" alt="Camera preview" />
+            <div class="vf-corner vf-tl"></div><div class="vf-corner vf-tr"></div><div class="vf-corner vf-bl"></div><div class="vf-corner vf-br"></div>
+            <div class="rec-badge"><span class="rec-dot"></span><span id="recTimer">00:${String(state.recSeconds).padStart(2, "0")}</span></div>
+          </div>
+          <div class="rec-controls">
+            <button type="button" class="rec-side" onclick="state.recSeconds=0;render()">
+              <div class="rec-side-circle">${SVG.retake}</div><span>Retake</span>
+            </button>
+            <button type="button" class="rec-shutter ${state.recording ? '' : 'idle'}" onclick="toggleRec()" aria-label="Record">
+              <div class="rec-shutter-inner"></div>
+            </button>
+            <button type="button" class="rec-side" onclick="setStep(7)">
+              <div class="rec-side-circle">${SVG.play}</div><span>Preview</span>
+            </button>
+          </div>
+          <div class="panel">
+            <h3>Recording Tips</h3>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Good lighting and a plain background</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Keep hands, face and upper body in view</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Sign naturally as you would in everyday use</span></div>
+          </div>`;
+      } else if (state.step === 7) {
+        vp.innerHTML = `
+          <div class="stepper">
+            <div class="st-pill">1 Record</div>
+            <div class="st-pill active">2 Review</div>
+            <div class="st-pill">3 Submit</div>
+          </div>
+          <div class="vf-frame">
+            <img src="./assets/tsl_signer_sim.jpg" alt="Recorded sign" />
+          </div>
+          <div class="panel">
+            <h3>Is your recording ready?</h3>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>The signing is clear and natural</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>The meaning matches "${esc(w.word)}"</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>I consent to its use for the TTSL Dictionary &amp; AI training</span></div>
+            <button type="button" class="cta-btn" style="margin-top:10px" onclick="setStep(8)">Submit Contribution ${SVG.chev}</button>
+          </div>`;
+      } else if (state.step === 8) {
+        const subs = ["Submission A (1 of 3)", "Submission B (2 of 3)", "Submission C (3 of 3)"];
+        vp.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="sq-ico ${w.tone}">${SVG[w.ico] || SVG.rain}</div>
+            <div>
+              <div style="font-size:0.96rem;font-weight:600">${esc(w.word)}</div>
+              <div style="font-size:0.7rem;color:var(--muted)">Review community submissions and vote for the best representation.</div>
+            </div>
+          </div>
+          <div class="vf-frame">
+            <img src="./assets/tsl_signer_sim.jpg" alt="Community submission" />
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;color:#CBD5E1">
+            <button type="button" class="seg-pill" onclick="state.submissionIdx=(state.submissionIdx+2)%3;render()">&lsaquo; Prev</button>
+            <strong>${subs[state.submissionIdx]}</strong>
+            <button type="button" class="seg-pill" onclick="state.submissionIdx=(state.submissionIdx+1)%3;render()">Next &rsaquo;</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button type="button" class="cta-btn emerald" onclick="state.votes.A=Math.min(95,state.votes.A+2);setStep(9)">Support</button>
+            <button type="button" class="cta-btn coral" onclick="setStep(9)">Not Preferred</button>
+          </div>
+          <button type="button" class="cta-btn secondary" onclick="setStep(9)">Skip</button>`;
+      } else if (state.step === 9) {
+        vp.innerHTML = `
+          <div class="panel" style="border-color:rgba(16,185,129,0.45);background:linear-gradient(155deg,rgba(16,185,129,0.18),#141B2D)">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="chk-dot" style="width:26px;height:26px">${SVG.check}</span>
+              <div>
+                <div style="font-size:0.92rem;font-weight:600;color:#6EE7B7">Consensus Achieved</div>
+                <div style="font-size:0.72rem;color:#E2E8F0">Submission A accepted (${state.votes.A}% community support)</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Vote Breakdown — ${esc(w.word)}</h3>
+            <div class="bar-row"><span class="bar-lbl">A</span><div class="bar-track"><div class="bar-fill" style="width:${state.votes.A}%;background:#10B981"></div></div><strong style="font-size:0.78rem">${state.votes.A}%</strong><span class="status-pill accepted">Accepted</span></div>
+            <div class="bar-row"><span class="bar-lbl">B</span><div class="bar-track"><div class="bar-fill" style="width:${state.votes.B}%;background:#38BDF8"></div></div><strong style="font-size:0.78rem">${state.votes.B}%</strong></div>
+            <div class="bar-row"><span class="bar-lbl">C</span><div class="bar-track"><div class="bar-fill" style="width:${state.votes.C}%;background:#64748B"></div></div><strong style="font-size:0.78rem">${state.votes.C}%</strong></div>
+            <button type="button" class="cta-btn" style="margin-top:12px" onclick="setStep(10)">Proceed to Linguistic Review ${SVG.chev}</button>
+          </div>`;
+      } else if (state.step === 10) {
+        vp.innerHTML = `
+          <div class="panel">
+            <span class="seg-pill active" style="display:inline-block;margin-bottom:10px">In Linguistic Review</span>
+            <h3>${esc(w.word)} — TTSL Language Panel</h3>
+            <p>Now being reviewed by the Trinidad &amp; Tobago Deaf Linguistic Panel for:</p>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Meaning and everyday usage accuracy</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Linguistic &amp; grammatical consistency</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Regional variation notes (Trinidad &amp; Tobago)</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Educational &amp; broadcast suitability</span></div>
+            <button type="button" class="cta-btn" style="margin-top:12px" onclick="setStep(11)">View Official Dictionary Entry ${SVG.chev}</button>
+          </div>`;
+      } else if (state.step === 11) {
+        vp.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="sq-ico ${w.tone}">${SVG[w.ico] || SVG.rain}</div>
+              <div style="font-size:1rem;font-weight:600">${esc(w.word)}</div>
+            </div>
+            <span class="status-pill accepted">Added to Dictionary</span>
+          </div>
+          <div class="vf-frame"><img src="./assets/tsl_signer_sim.jpg" alt="Dictionary entry" /></div>
+          <div class="panel">
+            <h3>TTSL Dictionary Entry</h3>
+            <div class="list-card" style="margin-bottom:6px;padding:9px 11px"><span class="row-title" style="flex:1">Meaning &amp; Usage</span>${SVG.chev}</div>
+            <div class="list-card" style="margin-bottom:6px;padding:9px 11px"><span class="row-title" style="flex:1">Example Sentences</span>${SVG.chev}</div>
+            <div class="list-card" style="margin-bottom:6px;padding:9px 11px"><span class="row-title" style="flex:1">Related Words</span>${SVG.chev}</div>
+            <div class="list-card" style="margin-bottom:10px;padding:9px 11px"><span class="row-title" style="flex:1">Regional Variations</span>${SVG.chev}</div>
+            <button type="button" class="cta-btn" onclick="setStep(12)">See AI Dataset Impact ${SVG.chev}</button>
+          </div>`;
+      } else {
+        vp.innerHTML = `
+          <div class="l1-hero" style="padding:18px 14px">
+            <div style="display:grid;place-items:center;margin-bottom:8px">${SVG.db}</div>
+            <h2>Contributes to the TTSL AI Model</h2>
+            <p style="margin-bottom:0">Every validated community sign strengthens open Trinidad &amp; Tobago Sign Language recognition and accessibility.</p>
+          </div>
+          <div class="panel">
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Community consensus achieved</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Linguistic panel verification</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Added to Official TTSL Dictionary</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Included in open training dataset</span></div>
+            <div class="chk-item"><span class="chk-dot">${SVG.check}</span><span>Improves real-time sign understanding</span></div>
+            <button type="button" class="cta-btn" style="margin-top:12px" onclick="setStep(2)">Back to Active Campaigns</button>
+          </div>`;
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
