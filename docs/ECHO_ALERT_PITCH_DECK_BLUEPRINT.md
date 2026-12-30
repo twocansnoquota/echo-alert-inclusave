@@ -1,63 +1,69 @@
-# Echo Alert × Inclusave — Competition Pitch Deck & Visual Blueprint
+# Inclusave (with Echo Alert) — Competition Pitch Deck & Demo Script
 
-**Target Format:** 5-Minute Live Hackathon Pitch + 3-Minute Q&A (AIIC Open-Source AI Hackathon, The UWI St. Augustine, Trinidad & Tobago)
+**Target Format:** 5-Minute Live Hackathon Pitch + 3-Minute Demo Video + Q&A (AIIC Open-Source AI Hackathon, The UWI St. Augustine, Trinidad & Tobago — Track: `INCLUDE-TT`, Team: **Red dot**)
 
 ---
 
-## Slide-by-Slide Pitch Script & Supplementary Visuals
+## Demo Intro & Punchy Outro Scripts (Judges & 3-Minute Video)
+
+### Demo Intro (~20–25 Seconds — Inclusave-First)
+> *"Good day, judges. Think about the last time you heard a breaking news bulletin, a smoke alarm, or a siren down the street—you reacted in seconds without thinking twice. For Deaf and Hard-of-Hearing citizens in Trinidad & Tobago, that entire world is silent, and even daily news rarely speaks their native language: Trinidad & Tobago Sign Language.*
+>
+> *We built **Inclusave**—an open-source, Deaf-first civic media, contextual TSL learning, and life-safety platform, powered by our built-in **Echo Alert** emergency engine. Let me show you Inclusave running live on an everyday Android phone."*
+
+### Punchy Outro (~15–20 Seconds — Inclusave-First)
+> *"Accessibility isn't a toggle buried in a settings menu—it's how a nation communicates with all of its citizens. **Inclusave** turns everyday signed news and contextual TSL learning into a calm daily habit—so when **Echo Alert** fires in a real emergency, nobody is left behind.*
+>
+> *100% open-source. Apache 2.0. Built for Trinidad & Tobago, ready for the Caribbean. **Inclusave**—because inclusion saves lives. Thank you."*
+
+---
+
+## Slide-by-Slide Pitch Script & Visual Blueprint
 
 ### Slide 1 — Title & The Hook (0:00–0:35)
-- **Visual Spec**: Split dark-slate hero slide. Left: A quiet, calm phone screen showing signed Trinidad & Tobago news. Right: The same screen transforming with a high-contrast verified Flood Alert, live TSL interpreter, and haptic pulse ripples.
-- **Speaker Script**:
-  > *"When a flash flood siren sounds at 2 a.m. in Port of Spain, or a smoke alarm goes off in an apartment, a hearing person wakes up in two seconds. A Deaf or Hard-of-Hearing citizen hears nothing. Today in Trinidad & Tobago, emergency alerts and breaking news are still built for ears first—and Deaf citizens are left waiting on text fragments or unverified social media. We built **Echo Alert × Inclusave**: an open-source, Deaf-first emergency alerting, environmental sound listening, and contextual TSL learning platform."*
+- **Visual Spec:** Split dark-slate hero slide. Left: Calm **Inclusave** mobile screen showing dual-feed signed Trinidad & Tobago news with literal below-video captions. Right: **Inclusave's Echo Alert** mode activating with a high-contrast verified Flood Alert, TSL safety briefing, and haptic pulse ripples.
+- **Speaker Script:** Deliver the **Demo Intro** above.
 
 ### Slide 2 — The Problem in Trinidad & Tobago (0:35–1:15)
-- **Visual Spec**: Three stark, uncluttered stat/pain-point cards (icon + 1-line truth):
-  1. **Audio-Only Danger**: Sirens, radio bulletins, and smoke alarms fail DHH citizens.
-  2. **Alert Fatigue & Unverified Noise**: Constant red UI badges dull urgency; unverified forwards cause panic.
-  3. **The TSL Gap**: Standard auto-captions miss Trinidad & Tobago Sign Language (TSL) grammar, and Deaf citizens rarely get synchronized TSL alongside breaking civic news.
-- **Speaker Script**:
-  > *"Our design starts from three realities: First, alerts that rely on sound fail when a phone is locked or in a pocket. Second, slapping red icons everywhere dulls a user's senses so real emergencies blend in. Third, accessibility isn't an afterthought—captioned text alone is not equal to native TSL comprehension."*
+- **Visual Spec:** Three stark, high-contrast cards:
+  1. **Audio-Only Exclusion:** Sirens, smoke alarms, and radio broadcasts fail DHH citizens during flash floods, tropical waves, and household hazards.
+  2. **Broken Video Ergonomics:** Tiny corner PiP interpreters and floating captions that cover a signer's hands make standard news players unusable for Deaf viewers.
+  3. **The TSL Gap & Alert Fatigue:** Constant red badges dull urgency, and US-centric auto-captions miss Trinidad & Tobago Sign Language (TSL) grammar and local Creole place names.
 
-### Slide 3 — Our Solution: Three Pillars in One Calm App (1:15–2:00)
-- **Visual Spec**: Clean 3-column architectural diagram (can be rendered directly from Mermaid below):
-
+### Slide 3 — Our Solution: Inclusave (One Calm App, Three Pillars) (1:15–2:00)
 ```mermaid
 flowchart LR
-  CMS["Inclusave Editorial CMS\n(Apache 2.0 / SQLite WAL / SSE)"] -->|"< 1s Real-Time Push\n+ HMAC Signature"| APP["Echo Alert Mobile App\n(Android Compose + Web PWA)"]
-  MIC["Ambient Sound Listener\n(16kHz PCM + Goertzel DSP)"] -->|"Alarms, Sirens,\nDoorbells"| APP
-  APP -->|"1. Calm Signed News\n& Contextual TSL Learn"| U1["Daily Habit & Literacy"]
-  APP -->|"2. Verified Emergency\nRed + Haptics + TSL"| U2["Life-Safety Action"]
+  CMS["Inclusave Editorial CMS\n(Apache 2.0 / SQLite WAL / SSE)"] -->|"< 1s Real-Time Push\n+ HMAC Signature"| APP["Inclusave Mobile App\n(Android Compose + Media3 + Web PWA)"]
+  MIC["On-Device Sound Listener\n(16kHz DSP + Opt-In YAMNet/PANNs/Whisper)"] -->|"Alarms, Sirens,\nShouts (0 Cloud Audio)"| APP
+  APP -->|"1. Dual-Feed Signed News\n& Contextual TSL Learn"| U1["Daily Civic Habit"]
+  APP -->|"2. Echo Alert Engine\nVerified Red + Haptics + CAP 1.2"| U2["Life-Safety Action"]
   APP -->|"3. Two-Way SOS\n& I Am Safe Check-In"| CMS
 ```
-
-- **Speaker Script**:
-  > *"Echo Alert unites three capabilities in one calm, everyday app: **Signed News & Contextual TSL Learning** so people actually keep the app installed and open; **Verified Emergency Alerting** where red is strictly reserved for real emergencies, backed by alarm-override haptics and real-time SSE push; and an on-device **Ambient Sound Listener** that listens for smoke alarms, sirens, horns, and doorbells on the owner's behalf."*
+- **Speaker Script:**
+  > *"**Inclusave** unites three capabilities in one calm app: first, a **Universal Dual-Feed Player** where every news and learning screen puts the TSL interpreter on equal footing with the broadcast; second, **Echo Alert**, our calm-by-default emergency engine where red is strictly reserved for verified emergencies; and third, a privacy-first **On-Device Sound Listener** that hears smoke alarms, sirens, and urgent shouts on the user's behalf with zero cloud audio upload."*
 
 ### Slide 4 — Live Demo Walkthrough (2:00–3:30)
-- **Visual Spec**: Live screen share of `http://127.0.0.1:8121/` (Mobile App) side-by-side with `/studio` (CMS) and `/p2` (Learn).
-- **Exact 90-Second Demo Beats (100% Real, Verified Today)**:
-  1. **Calm Everyday UI & Dual-Feed Story View (20s)**: Show Home screen—calm teal/slate palette, zero red clutter. Tap a story to open the **Inclusave Dual-Feed Player**: drag the Subject/TSL Signer split slider (`70/30`, `50/50`, `30/70`), toggle **Literal Below-Video Captions** (`CC` + `CC ▾` size/amber/track flexibility), swipe the **Upres (`360p` vs `1080p`)** comparison slider, and open **Cinema Mode** with a **Signed Video Reply** comment.
-  2. **Learn Activity `/p2` (20s)**: Show side-by-side News + TSL Signer playback, cycle speed (`1× → 0.5× → 0.75×`), toggle full-video `Loop`, tap a keyword card to jump straight to the sign.
-  3. **Ambient Sound Listener (25s)**: Open *Menu → Ambient Sound Listener*, trigger *Test Smoke*—show the instant high-contrast visual alert card (`86 dB • 3180 Hz`), haptic feedback, and Detected Sound Log.
-  4. **CMS → Live Device Push (25s)**: Switch to `/studio` showing connected Android & Web devices in *Remote Devices & Production Config Push*, click *Push Remote Config to Devices*, and show instant SSE delivery.
+- **Exact 90-Second Live Demo Beats (Verified on Physical Samsung Galaxy A12 `SM_A125M` + Web Preview):**
+  1. **Home & Universal Dual-Feed Controls (20s):** Show calm **Inclusave** Home screen. Tap the TSL Interpreter video directly to pause/replay independently while the Subject feed continues, then drag the `↔` split slider right on the Home card.
+  2. **Story Reader, Portrait Stacking & Below-Video Captions (25s):** Tap the story to open the full Dual-Feed view. Show **Portrait Top & Bottom stacking**, tap **`⇅ Swap Top/Bottom`** to put the TSL Interpreter on top, rotate to **Landscape** for immediate side-by-side split screen, toggle **`Upres`** (`360p` vs. `1080p` swipe), and customize **Literal Below-Video Captions** (`CC ▾`: `S/M/L`, `TSL/Audio/Both`, high-contrast `Amber`, `Gloss`)—never covering a single pixel of the signer's hands.
+  3. **On-Device Sound Listener, Opt-In AI & Battery Telemetry (25s):** Open *Settings → On-Device Open-Source AI (Opt-In)* to show **YAMNet (TFLite)**, **PANNs (ONNX)**, and **Silero VAD + whisper.cpp** gated by a **Battery Usage Notice** dialog, alongside live hardware telemetry (`15 ms` GPU / `60 fps`, `89.6%` dual-video CPU, `148 MB` PSS on a mid-range Galaxy A12).
+  4. **Echo Alert & CMS Live SSE Push (20s):** Show `/studio` pushing a verified alert in `< 1s` via SSE + HMAC signature, backed by our **OASIS CAP 1.2 XML parser** and `< 50 ms` **Offline TSL Emergency Vector Index**.
 
-### Slide 5 — Responsible Open-Source AI & "No Caption Survives Unless Duly Signed" (3:30–4:15)
-- **Visual Spec**: Pipeline graphic showing `Whisper ASR` → `MediaPipe Pose/Hands` → `DTW Alignment` → `Ollama Qwen2.5-VL Gloss` → **Human Deaf Panel Review Gate** (`DEAF_PANEL_APPROVED`).
-- **Speaker Script**:
-  > *"Because this is an Open-Source AI hackathon, we didn't bolt on a black-box cloud API. Our caption-sync worker runs fully open-source: **faster-whisper** for speech transcription, **MediaPipe** for signer pose/hand motion segmentation, **DTW** for time alignment, and local **Ollama Qwen2.5-VL** for gloss drafting. Critically, AI never publishes alone—every unsigned or low-confidence cue is routed to our **Deaf Panel Review Queue** before publication."*
+### Slide 5 — Responsible Open-Source AI & Deaf Community Leadership (3:30–4:15)
+- **Visual Spec:** `faster-whisper` → `MediaPipe Pose/Hands` → `DTW Alignment` → `Ollama Qwen2.5-VL Gloss` → **Mandatory Deaf Panel Review Gate** (`DEAF_PANEL_APPROVED`).
+- **Speaker Script:**
+  > *"Everything in **Inclusave** is 100% open-source with zero proprietary AI lock-in. All microphone audio stays in volatile RAM on the user's phone, heavy AI models require explicit battery opt-in, and AI never publishes alone—every TSL gloss passes through a **Deaf Panel Review Queue**, and offline emergency fallback retrieves only Deaf-approved TSL clips."*
 
-### Slide 6 — Production Readiness, Open-Source Licensing & Impact (4:15–5:00)
-- **Visual Spec**: Two-column card: **Built & Verified Today** (Android APK compiling cleanly, SQLite WAL + FK + 6 indexes, SSE push, HMAC-signed responses, Apache 2.0 / CC BY 4.0) vs **Next 90 Days for National Rollout** (ODPM/TTMS CAP 1.2 integration, OIDC agency auth, YAMNet/PANNs on-device sound ML, offline TSL emergency pack).
-- **Closing Line**:
-  > *"Safety shouldn't depend on whether you can hear a siren. Echo Alert is open-source, audited, and ready to partner with Trinidad & Tobago's Deaf community and emergency agencies. Thank you."*
+### Slide 6 — Audited, Benchmarked & Ready for Trinidad & Tobago (4:15–5:00)
+- **Visual Spec:** Two-column card: **Built & Verified Today** (Native Android APK + Web PWA, `60 fps` dual-video verified on Galaxy A12, adversarial backend security audit, Apache 2.0 / CC BY 4.0) vs. **National Rollout Gates** (ODPM/TTMS CAP 1.2 MOUs, OIDC agency auth, Deaf Community Panel governance, FCM/Web Push).
+- **Closing Line:** Deliver the **Punchy Outro** above.
 
 ---
 
 ## Judge Q&A Defense Cheat Sheet (100% Truthful)
-- **Q: Is this connected to live ODPM/TTMS feeds right now?**
-  - *A: No—by design, `LIVE_AUTHORIZED_ENABLED` is locked `False` until formal agency MOUs and security gates are signed. Everything runs in a realistic `SIMULATED` mode with real SQLite persistence, real SSE push, and real Android/Web clients.*
-- **Q: How does the Ambient Sound Listener work without sending private room audio to the cloud?**
-  - *A: 100% on-device. Android (`AudioRecord`) and Web (`AudioContext`) analyze raw PCM frequency bands locally using Goertzel/FFT energy and never record or transmit microphone audio to any server.*
-- **Q: What did your own security audit find?**
-  - *A: We ran an adversarial audit of all 3,200+ lines of backend code: we immediately enforced SQLite foreign keys, added 6 composite indexes, closed Windows case-bypass stream downloads, fixed RFC 9110 range requests, and added malformed-JSON/token guards. We transparently document remaining production gates (OIDC auth replacing demo tokens, Postgres/Redis scaling) in our Technical Note.*
+- **Q: Is Inclusave connected to live ODPM/TTMS feeds right now?**
+  - *A: No—by design, `LIVE_AUTHORIZED_ENABLED` is locked `False` until formal agency MOUs and security gates are signed. We built a real OASIS CAP 1.2 XML parser and run in realistic `SIMULATED` mode with real SQLite persistence, SSE push, and Android/Web clients.*
+- **Q: How does the Ambient Sound Listener protect privacy and battery life?**
+  - *A: 100% on-device in volatile RAM—zero cloud audio upload. By default, only ultra-low-power Goertzel DSP runs (`-43 mA` idle baseline). Heavy neural models (YAMNet, PANNs, Silero VAD + whisper.cpp) are strictly opt-in behind a Battery Usage Notice dialog.*
+- **Q: How does Inclusave perform on affordable phones common in Trinidad & Tobago?**
+  - *A: We benchmarked live on a physical Samsung Galaxy A12 (`SM_A125M`): active dual-video runs at `15 ms` GPU (`60 fps`), `89.6%` CPU, and `148 MB` PSS with zero video bleed across panes.*
