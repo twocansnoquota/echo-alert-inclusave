@@ -7,10 +7,16 @@
     splitPct: 50,         // Subject % (0..100). Drag left -> lower % (more Signer); Drag right -> higher % (more Subject)
     minSignerPx: 140,     // Configurable minimum interpreter width
     layoutMode: "auto",   // "auto" | "horizontal" | "vertical"
-    compareMode: false,   // False = Dual-Video Split, True = Original vs Upres Comparison
-    comparePct: 50,       // Comparison overlay split %
+    compareMode: false,   // Deprecated duplicate-video split; main stage always splits Subject + Signer
+    clarityEnhanced: false,
+    ytMenuOpen: false,
+    ytSubMenu: "root",    // "root" | "speed" | "layout" | "captions" | "sync" | "territory"
+    territoryCode: "TT",
+    langCode: "en",
+    emojiDrawerOpen: false,
+    comparePct: 50,
     topPane: "subject",   // "subject" | "signer" (who is on top in portrait / left in landscape)
-    compareTop: "original", // "original" | "upres"
+    compareTop: "original",
     subjectPaused: false,
     signerPaused: false,
     subjectMuted: false,
@@ -37,6 +43,29 @@
     recActive: false,
     recOpen: false,
   };
+
+  const DF_EMOJIS = ["🤟","👏","🙌","👋","🙏","👀","✍️","🤝","❤️","🔥","😊","😂","😮","🤔","🎉","💡","🚨","💯"];
+  const DF_TERRITORIES = [
+    { code: "TT", flag: "🇹🇹", name: "Trinidad & Tobago", sign: "TTSL", lang: "en", relay: "999" },
+    { code: "JM", flag: "🇯🇲", name: "Jamaica", sign: "JSL", lang: "en", relay: "119" },
+    { code: "BB", flag: "🇧🇧", name: "Barbados", sign: "BSL/ASL", lang: "en", relay: "211" },
+    { code: "GY", flag: "🇬🇾", name: "Guyana", sign: "ASL", lang: "en", relay: "911" },
+    { code: "LC", flag: "🇱🇨", name: "Saint Lucia", sign: "SLSL", lang: "en", relay: "999" },
+    { code: "HT", flag: "🇭🇹", name: "Haiti", sign: "LSH", lang: "fr", relay: "114" },
+    { code: "DO", flag: "🇩🇴", name: "Dominican Rep.", sign: "LSRD", lang: "es", relay: "911" },
+    { code: "US", flag: "🇺🇸", name: "United States", sign: "ASL", lang: "en", relay: "911" },
+    { code: "CA", flag: "🇨🇦", name: "Canada", sign: "ASL/LSQ", lang: "en", relay: "911" },
+    { code: "MX", flag: "🇲🇽", name: "Mexico", sign: "LSM", lang: "es", relay: "911" },
+    { code: "BR", flag: "🇧🇷", name: "Brazil", sign: "LIBRAS", lang: "pt", relay: "190" },
+    { code: "GB", flag: "🇬🇧", name: "United Kingdom", sign: "BSL", lang: "en", relay: "999" },
+    { code: "FR", flag: "🇫🇷", name: "France", sign: "LSF", lang: "fr", relay: "114" },
+    { code: "ES", flag: "🇪🇸", name: "Spain", sign: "LSE", lang: "es", relay: "112" },
+    { code: "ZA", flag: "🇿🇦", name: "South Africa", sign: "SASL", lang: "en", relay: "112" },
+    { code: "IN", flag: "🇮🇳", name: "India", sign: "ISL", lang: "en", relay: "112" },
+  ];
+  function getActiveTerritory() {
+    return DF_TERRITORIES.find((t) => t.code === dfState.territoryCode) || DF_TERRITORIES[0];
+  }
 
   function fmtSec(sec) {
     const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -385,37 +414,43 @@
       ${(repliesByParent[c.comment_id] || []).map((r) => renderCard(r, true)).join("")}
     `;
 
+    const terr = getActiveTerritory();
+    const visibleEmojis = dfState.emojiDrawerOpen ? DF_EMOJIS : DF_EMOJIS.slice(0, 8);
     return `
       <div class="df-btn-row">
         <div class="df-btn-grp">
           <button type="button" class="df-preset-chip ${dfState.cmtFilter === "all" ? "active" : ""}" onclick="window.dfSetCmtFilter('all')">All (${all.length})</button>
-          <button type="button" class="df-preset-chip ${dfState.cmtFilter === "signed_video" ? "active" : ""}" onclick="window.dfSetCmtFilter('signed_video')">Signed Video</button>
+          <button type="button" class="df-preset-chip ${dfState.cmtFilter === "signed_video" ? "active" : ""}" onclick="window.dfSetCmtFilter('signed_video')">${esc(terr.sign)} Video</button>
           <button type="button" class="df-preset-chip ${dfState.cmtFilter === "timestamped" ? "active" : ""}" onclick="window.dfSetCmtFilter('timestamped')">Timestamped</button>
         </div>
       </div>
 
-      <div class="df-composer">
+      <div class="df-composer df-composer-obsidian">
         ${dfState.replyToId ? `<div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#c4b5fd"><span>Replying to comment</span><button type="button" class="df-ctrl-btn" onclick="window.dfCancelReply()">Cancel</button></div>` : ""}
-        <div class="df-composer-row">
-          <input id="df-cmt-input" class="df-composer-input" type="text" placeholder="${dfState.recDataUrl ? 'Optional caption for your signed video...' : 'Add a comment or signed reply...'}" />
-          <button type="button" class="df-ctrl-btn active" onclick="window.dfSubmitComment()">Post</button>
-        </div>
-        <div class="df-btn-row">
-          <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.72rem;color:#cbd5e1;cursor:pointer">
-            <input type="checkbox" ${dfState.attachTimestamp ? "checked" : ""} onchange="window.dfToggleAttachTs(this.checked)" />
-            Tag moment (@ ${fmtSec(curSec)})
-          </label>
-          <button type="button" class="df-pill-btn ${dfState.recOpen ? "active" : ""}" onclick="window.dfToggleRecorder()">&#127909; Record Signed Reply</button>
-        </div>
+        <button type="button" class="df-video-cta-btn ${dfState.recOpen || dfState.recActive ? "active" : ""}" onclick="window.dfToggleRecorder()">
+          <span class="df-video-cta-dot">${dfState.recActive ? "&#9632;" : "&#127909;"}</span>
+          <span style="text-align:left;flex:1">
+            <strong style="display:block;font-size:0.78rem;color:#fff">${dfState.recActive ? `Recording ${esc(terr.sign)} Video Reply...` : dfState.recDataUrl ? `${esc(terr.sign)} Video Reply Ready` : `Record ${esc(terr.sign)} Video Comment`}</strong>
+            <span style="font-size:0.68rem;color:#a1a1aa">Sign directly with front camera &middot; Primary DHH reply (@ ${fmtSec(curSec)})</span>
+          </span>
+        </button>
         ${dfState.recOpen ? `
           <div class="df-rec-box">
             <video id="df-rec-preview" autoplay muted playsinline></video>
             <div class="df-btn-row">
               <button type="button" class="df-ctrl-btn ${dfState.recActive ? "active" : ""}" onclick="window.dfStartStopRec()">${dfState.recActive ? "Stop Recording" : "Start Camera & Record"}</button>
-              <button type="button" class="df-ctrl-btn" onclick="window.dfAttachSampleSign()">Use Sample TTSL Clip</button>
+              <button type="button" class="df-ctrl-btn" onclick="window.dfAttachSampleSign()">Use Sample ${esc(terr.sign)} Clip</button>
               ${dfState.recDataUrl ? '<span style="font-size:0.72rem;color:#6ee7b7">&#10003; Signed clip ready</span>' : ""}
             </div>
           </div>` : ""}
+        <div class="df-emoji-bar">
+          ${visibleEmojis.map((em) => `<button type="button" class="df-emoji-btn" onclick="window.dfInsertEmoji('${em}')">${em}</button>`).join("")}
+          <button type="button" class="df-emoji-more" onclick="window.dfToggleEmojiDrawer()">${dfState.emojiDrawerOpen ? "Less" : "+ More"}</button>
+        </div>
+        <div class="df-composer-row">
+          <input id="df-cmt-input" class="df-composer-input" type="text" placeholder="${dfState.recDataUrl ? 'Optional caption or emoji for your video...' : 'Add caption, text, or emoji...'}" />
+          <button type="button" class="df-ctrl-btn active" style="background:#10b981;color:#042f2e;border-color:#34d399" onclick="window.dfSubmitComment()">Post</button>
+        </div>
       </div>
 
       <div class="df-cmt-list">
@@ -556,103 +591,89 @@
           <span class="df-divider-knob">&harr;</span>
         </div>`;
 
-    const origFirst = dfState.compareTop === "original";
-    const topLabel = origFirst ? "Original (360p)" : "HD Upres-ed (1080p)";
-    const botLabel = origFirst ? "HD Upres-ed (1080p)" : "Original (360p)";
-
-    const stageInner = dfState.compareMode ? `
-      <div class="df-compare-wrap ${portrait ? "df-compare-vertical" : ""}" id="df-compare-wrap">
-        <div class="df-compare-layer ${origFirst ? "df-compare-orig" : ""}">
-          ${hasSubjVid
-            ? `<video id="df-subject-vid" src="${esc(subjSrc)}" autoplay loop muted playsinline></video>`
-            : `<img src="${esc(urlOf(s.image_url))}" alt="" />`}
-        </div>
-        <div class="df-compare-layer ${origFirst ? "" : "df-compare-orig"}" id="df-compare-upres">
-          ${hasSubjVid
-            ? `<video id="df-signer-vid" src="${esc(subjSrc)}" autoplay loop muted playsinline></video>`
-            : `<img src="${esc(urlOf(s.image_url))}" alt="" />`}
-        </div>
-        <div class="df-compare-line" id="df-compare-line" tabindex="0" role="slider" aria-label="Original versus Upres comparison slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${dfState.comparePct}">
-          <span class="df-divider-knob">${portrait ? "&#8597;" : "&harr;"}</span>
-        </div>
-        <span class="df-compare-lbl ${portrait ? "top" : "left"}">${topLabel}</span>
-        <span class="df-compare-lbl ${portrait ? "bottom" : "right"}">${botLabel}</span>
-      </div>
-    ` : `
-      <div class="df-stage" id="df-stage">
+    const terr = getActiveTerritory();
+    const stageInner = `
+      <div class="df-stage ${dfState.clarityEnhanced ? "df-clarity-on" : ""}" id="df-stage">
         ${dfState.topPane === "signer" ? signPaneHtml + dividerHtml + subjPaneHtml : subjPaneHtml + dividerHtml + signPaneHtml}
         <div class="df-drag-hint">${portrait ? "&#8597; Drag divider &middot; Tap badge to swap" : "&larr; Drag divider &middot; Tap badge to swap &rarr;"}</div>
       </div>
     `;
 
+    const ytMenuHtml = !dfState.ytMenuOpen ? "" : `
+      <div class="df-yt-menu" id="df-yt-menu" onclick="event.stopPropagation()">
+        ${dfState.ytSubMenu === "root" ? `
+          <button type="button" class="df-yt-row" onclick="window.dfYtSub('speed')"><span>Playback speed</span><em>${dfState.playbackRate}x &rsaquo;</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfYtSub('layout')"><span>Split layout</span><em>${stacked ? "Stacked" : "Side-by-Side"} &rsaquo;</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfYtSub('captions')"><span>Captions (CC)</span><em>${ccOn ? `${dfState.captionTrack.toUpperCase()} &middot; ${dfState.captionSize.toUpperCase()}` : "Off"} &rsaquo;</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfYtSub('sync')"><span>Sign sync offset</span><em>${dfState.syncOffsetMs}ms &rsaquo;</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfYtSub('territory')"><span>Territory &amp; XML</span><em>${terr.flag} ${terr.sign} &rsaquo;</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfToggleClarity()"><span>Clarity (Upres)</span><em>${dfState.clarityEnhanced ? "HD+ On" : "Standard"}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfToggleCinema()"><span>Cinema mode</span><em>${dfState.cinemaMode ? "On" : "Off"}</em></button>
+        ` : dfState.ytSubMenu === "speed" ? `
+          <button type="button" class="df-yt-head" onclick="window.dfYtSub('root')">&lsaquo; Playback speed</button>
+          ${[0.75, 1, 1.25, 1.5].map((sp) => `<button type="button" class="df-yt-row" onclick="window.dfSetSpeed(${sp})"><span>${sp}x</span><em>${dfState.playbackRate === sp ? "&#10003;" : ""}</em></button>`).join("")}
+        ` : dfState.ytSubMenu === "layout" ? `
+          <button type="button" class="df-yt-head" onclick="window.dfYtSub('root')">&lsaquo; Split layout</button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetLayout('auto');window.dfYtSub('root')"><span>Auto</span><em>${dfState.layoutMode === "auto" ? "&#10003;" : ""}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetLayout('vertical');window.dfYtSub('root')"><span>Top / Bottom</span><em>${dfState.layoutMode === "vertical" ? "&#10003;" : ""}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetLayout('horizontal');window.dfYtSub('root')"><span>Side-by-Side</span><em>${dfState.layoutMode === "horizontal" ? "&#10003;" : ""}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSwapPanes()"><span>Swap panes (&#8645;)</span><em>${dfState.topPane === "signer" ? "Signer 1st" : "Subj 1st"}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetSplit(50)"><span>50 / 50</span><em>${Math.abs(dfState.splitPct - 50) <= 2 ? "&#10003;" : ""}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetSplit(70)"><span>70 / 30</span><em>${Math.abs(dfState.splitPct - 70) <= 2 ? "&#10003;" : ""}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetSplit(100)"><span>Subject only</span><em>${dfState.splitPct >= 99 ? "&#10003;" : ""}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetSplit(0)"><span>Signer only</span><em>${dfState.splitPct <= 1 ? "&#10003;" : ""}</em></button>
+        ` : dfState.ytSubMenu === "captions" ? `
+          <button type="button" class="df-yt-head" onclick="window.dfYtSub('root')">&lsaquo; Captions (CC)</button>
+          <button type="button" class="df-yt-row" onclick="window.dfToggleCaptions()"><span>Show captions</span><em>${ccOn ? "On" : "Off"}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetCaptionPref('captionSize','${dfState.captionSize === "sm" ? "md" : dfState.captionSize === "md" ? "lg" : "sm"}')"><span>Text size</span><em>${dfState.captionSize.toUpperCase()}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetCaptionPref('captionTrack','${dfState.captionTrack === "signer" ? "subject" : dfState.captionTrack === "subject" ? "both" : "signer"}')"><span>Track</span><em>${dfState.captionTrack.toUpperCase()}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetCaptionPref('captionTheme','toggle')"><span>High-contrast amber</span><em>${dfState.captionTheme === "amber" ? "On" : "Off"}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfSetCaptionPref('captionShowGloss','toggle')"><span>Show sign gloss</span><em>${dfState.captionShowGloss ? "On" : "Off"}</em></button>
+        ` : dfState.ytSubMenu === "sync" ? `
+          <button type="button" class="df-yt-head" onclick="window.dfYtSub('root')">&lsaquo; Sign sync offset</button>
+          <button type="button" class="df-yt-row" onclick="window.dfAdjustOffset(-250)"><span>-250 ms</span><em></em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfAdjustOffset(0, true)"><span>Reset (0 ms)</span><em>${dfState.syncOffsetMs === 0 ? "&#10003;" : ""}</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfAdjustOffset(250)"><span>+250 ms</span><em></em></button>
+          <div class="df-yt-row"><span>Current</span><em>${dfState.syncOffsetMs} ms</em></div>
+        ` : `
+          <button type="button" class="df-yt-head" onclick="window.dfYtSub('root')">&lsaquo; Territory &amp; XML Pack</button>
+          ${DF_TERRITORIES.slice(0, 10).map((t) => `<button type="button" class="df-yt-row" onclick="window.dfSetTerritory('${t.code}')"><span>${t.flag} ${esc(t.name)}</span><em>${t.sign}${t.code === terr.code ? " &#10003;" : ""}</em></button>`).join("")}
+        `}
+      </div>
+    `;
+
     return `
-      <div class="df-player-card ${dfState.cinemaMode ? "df-cinema" : ""}" id="df-player-card">
+      <div class="df-player-card df-player-obsidian ${dfState.cinemaMode ? "df-cinema" : ""}" id="df-player-card">
         ${stageInner}
+        ${ytMenuHtml}
         <div class="df-cap-bar size-${dfState.captionSize} theme-${dfState.captionTheme}" id="df-cap-bar" style="display:${ccOn ? "flex" : "none"}" role="region" aria-label="Live Captions" aria-live="polite">
           <div class="df-cap-content">
             <div class="df-cap-text" id="df-cap-text">${esc(initCap)}</div>
-            <div class="df-cap-gloss" id="df-cap-gloss" style="display:${dfState.captionShowGloss && firstCue?.signer_gloss ? "block" : "none"}">${dfState.captionShowGloss && firstCue?.signer_gloss ? `TSL GLOSS: ${esc(firstCue.signer_gloss)}` : ""}</div>
+            <div class="df-cap-gloss" id="df-cap-gloss" style="display:${dfState.captionShowGloss && firstCue?.signer_gloss ? "block" : "none"}">${dfState.captionShowGloss && firstCue?.signer_gloss ? `GLOSS: ${esc(firstCue.signer_gloss)}` : ""}</div>
           </div>
           <div class="df-cap-actions">
-            <button type="button" class="df-cap-mini-btn ${dfState.captionMenuOpen ? "active" : ""}" onclick="window.dfToggleCaptionMenu()" title="Caption flexibility options" aria-label="Caption options">&#9881;</button>
             <button type="button" class="df-cap-mini-btn" onclick="window.dfToggleCaptions(false)" title="Hide captions" aria-label="Hide captions">&times;</button>
           </div>
         </div>
-        <div class="df-cap-options-bar" id="df-cap-options-bar" style="display:${dfState.captionMenuOpen ? "flex" : "none"}" role="region" aria-label="Caption Flexibility Options">
-            <div class="df-btn-grp">
-              <span class="df-cap-opt-lbl">Size:</span>
-              <button type="button" class="df-ctrl-btn ${dfState.captionSize === "sm" ? "active" : ""}" data-cap-size="sm" onclick="window.dfSetCaptionPref('captionSize','sm')">S</button>
-              <button type="button" class="df-ctrl-btn ${dfState.captionSize === "md" ? "active" : ""}" data-cap-size="md" onclick="window.dfSetCaptionPref('captionSize','md')">M</button>
-              <button type="button" class="df-ctrl-btn ${dfState.captionSize === "lg" ? "active" : ""}" data-cap-size="lg" onclick="window.dfSetCaptionPref('captionSize','lg')">L</button>
-            </div>
-            <div class="df-btn-grp">
-              <span class="df-cap-opt-lbl">Track:</span>
-              <button type="button" class="df-ctrl-btn ${dfState.captionTrack === "signer" ? "active" : ""}" data-cap-track="signer" onclick="window.dfSetCaptionPref('captionTrack','signer')">TSL</button>
-              <button type="button" class="df-ctrl-btn ${dfState.captionTrack === "subject" ? "active" : ""}" data-cap-track="subject" onclick="window.dfSetCaptionPref('captionTrack','subject')">Audio</button>
-              <button type="button" class="df-ctrl-btn ${dfState.captionTrack === "both" ? "active" : ""}" data-cap-track="both" onclick="window.dfSetCaptionPref('captionTrack','both')">Both</button>
-            </div>
-            <div class="df-btn-grp">
-              <button type="button" class="df-ctrl-btn ${dfState.captionTheme === "amber" ? "active" : ""}" id="df-cap-amber-btn" onclick="window.dfSetCaptionPref('captionTheme', 'toggle')">Amber</button>
-              <button type="button" class="df-ctrl-btn ${dfState.captionShowGloss ? "active" : ""}" id="df-cap-gloss-btn" onclick="window.dfSetCaptionPref('captionShowGloss', 'toggle')">Gloss</button>
-              <button type="button" class="df-ctrl-btn" onclick="window.dfToggleCaptions(false)">Hide CC</button>
-            </div>
-        </div>
-        <div class="df-controls-bar">
+        <div class="df-controls-bar df-controls-obsidian">
           <div class="df-scrub-row">
-            <input type="range" id="df-scrub" min="0" max="100" value="0" aria-label="Seek synchronized feeds" oninput="window.dfScrubPct(this.value)" />
+            <input type="range" id="df-scrub" class="df-yt-scrub" min="0" max="100" value="0" aria-label="Seek synchronized feeds" oninput="window.dfScrubPct(this.value)" />
             <span class="df-time-txt" id="df-time-txt">0:00 / 0:00</span>
           </div>
           <div class="df-btn-row">
             <div class="df-btn-grp">
-              <button type="button" class="df-ctrl-btn" id="df-play-btn" onclick="window.dfTogglePlay()" aria-label="Play or Pause">&#10074;&#10074;</button>
-              <button type="button" class="df-ctrl-btn" onclick="window.dfSeekBy(-10)">-10s</button>
-              <button type="button" class="df-ctrl-btn" onclick="window.dfSeekBy(10)">+10s</button>
+              <button type="button" class="df-yt-icon" id="df-play-btn" onclick="window.dfTogglePlay()" aria-label="Play or Pause">&#10074;&#10074;</button>
+              <button type="button" class="df-yt-icon" onclick="window.dfSeekBy(-10)">-10s</button>
+              <button type="button" class="df-yt-icon" onclick="window.dfSeekBy(10)">+10s</button>
+              <button type="button" class="df-yt-icon" id="df-stack-btn" onclick="window.dfToggleStackMode()" title="Stack or Side-by-Side">${stacked ? "&#8597;" : "&#8596;"}</button>
+              <button type="button" class="df-yt-icon" id="df-swap-btn" onclick="window.dfSwapPanes()" title="Swap panes">&#8645;</button>
             </div>
             <div class="df-btn-grp">
-              <button type="button" class="df-ctrl-btn df-speed-btn" onclick="window.dfCycleSpeed()">${dfState.playbackRate}x</button>
-              <button type="button" class="df-ctrl-btn ${ccOn ? "active" : ""}" id="df-cc-btn" onclick="window.dfToggleCaptions()" title="${ccOn ? "Hide literal captions" : "Show literal captions"}">CC</button>
-              <button type="button" class="df-ctrl-btn ${dfState.captionMenuOpen ? "active" : ""}" id="df-cc-menu-btn" onclick="window.dfToggleCaptionMenu()" title="Caption style &amp; options">CC &#9662;</button>
-              <button type="button" class="df-ctrl-btn ${dfState.compareMode ? "active" : ""}" onclick="window.dfToggleCompare()" title="Compare Original vs Upres">Upres</button>
-              <button type="button" class="df-ctrl-btn ${dfState.cinemaMode ? "active" : ""}" onclick="window.dfToggleCinema()" title="Cinema Mode">${dfState.cinemaMode ? "Exit Cinema" : "Cinema"}</button>
-              ${dfState.cinemaMode ? `<button type="button" class="df-ctrl-btn ${dfState.cinemaDrawerOpen ? "active" : ""}" onclick="window.dfToggleCinemaDrawer()">Comments (${dfState.comments.length})</button>` : ""}
+              <button type="button" class="df-yt-icon ${ccOn ? "active" : ""}" id="df-cc-btn" onclick="window.dfToggleCaptions()" title="Toggle Captions">CC</button>
+              <button type="button" class="df-yt-icon ${dfState.cinemaMode ? "active" : ""}" onclick="window.dfToggleCinema()" title="Cinema Mode">${dfState.cinemaMode ? "&#8690;" : "&#9974;"}</button>
+              <button type="button" class="df-yt-icon ${dfState.ytMenuOpen ? "active" : ""}" id="df-yt-gear-btn" onclick="window.dfToggleYtMenu()" title="Player settings">&#9881;</button>
             </div>
           </div>
-          ${dfState.compareMode ? `
-            <div class="df-presets-row">
-              <button type="button" class="df-preset-chip" onclick="window.dfSwapCompareOrder()">&#8645; ${portrait ? "Swap Top/Bottom" : "Swap Sides"}</button>
-              <button type="button" class="df-preset-chip" onclick="window.dfSetComparePct(50)">50/50 Split</button>
-              <button type="button" class="df-preset-chip" onclick="window.dfSetComparePct(100)">Full ${topLabel}</button>
-              <button type="button" class="df-preset-chip" onclick="window.dfSetComparePct(0)">Full ${botLabel}</button>
-            </div>` : `
-            <div class="df-presets-row">
-              <button type="button" class="df-preset-chip ${stacked ? "active" : ""}" id="df-stack-btn" onclick="window.dfToggleStackMode()" title="Stack top/bottom or side-by-side">${stacked ? "&#8597; Stacked" : "&#8596; Side-by-Side"}</button>
-              <button type="button" class="df-preset-chip" id="df-swap-btn" onclick="window.dfSwapPanes()">&#8645; ${stacked ? "Swap Top/Bottom" : "Swap Sides"}</button>
-              <button type="button" class="df-preset-chip" data-preset="70" onclick="window.dfSetSplit(70)">Subject Focus (70/30)</button>
-              <button type="button" class="df-preset-chip" data-preset="50" onclick="window.dfSetSplit(50)">Balanced (50/50)</button>
-              <button type="button" class="df-preset-chip" data-preset="30" onclick="window.dfSetSplit(30)">Sign Focus (30/70)</button>
-              <button type="button" class="df-preset-chip" data-preset="100" onclick="window.dfSetSplit(100)">Subject Only</button>
-              <button type="button" class="df-preset-chip" data-preset="0" onclick="window.dfSetSplit(0)">Signer Only</button>
-            </div>`}
         </div>
       </div>
       ${dfState.cinemaMode && dfState.cinemaDrawerOpen ? `
@@ -925,6 +946,44 @@
     }
     syncUiInPlace();
     if (dfState.activeTab === "details") refreshTabBodyInPlace();
+  };
+
+  window.dfToggleYtMenu = () => {
+    dfState.ytMenuOpen = !dfState.ytMenuOpen;
+    if (dfState.ytMenuOpen) dfState.ytSubMenu = "root";
+    paintDualFeedView();
+  };
+  window.dfYtSub = (sub) => {
+    dfState.ytSubMenu = sub || "root";
+    dfState.ytMenuOpen = true;
+    paintDualFeedView();
+  };
+  window.dfSetSpeed = (sp) => {
+    dfState.playbackRate = Number(sp) || 1.0;
+    dfState.ytSubMenu = "root";
+    paintDualFeedView();
+  };
+  window.dfToggleClarity = () => {
+    dfState.clarityEnhanced = !dfState.clarityEnhanced;
+    paintDualFeedView();
+  };
+  window.dfSetTerritory = (code) => {
+    dfState.territoryCode = code;
+    const t = getActiveTerritory();
+    dfState.langCode = t.lang;
+    dfState.ytSubMenu = "root";
+    paintDualFeedView();
+  };
+  window.dfInsertEmoji = (em) => {
+    const inp = document.getElementById("df-cmt-input");
+    if (inp) {
+      inp.value = (inp.value || "") + em;
+      inp.focus();
+    }
+  };
+  window.dfToggleEmojiDrawer = () => {
+    dfState.emojiDrawerOpen = !dfState.emojiDrawerOpen;
+    refreshTabBodyInPlace();
   };
 
   window.dfToggleCaptionMenu = () => {
