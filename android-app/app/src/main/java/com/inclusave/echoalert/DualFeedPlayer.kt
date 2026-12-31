@@ -54,7 +54,15 @@ private data class LocalDualComment(
     val author: String,
     val text: String,
     val timestampSec: Int?,
-    val isSignedReply: Boolean = false
+    val isSignedReply: Boolean = false,
+    val videoDurationSec: Int? = null,
+    val videoClipLabel: String? = null,
+    val reactions: Map<String, Int> = emptyMap()
+)
+
+private val DhhEmojiPack = listOf(
+    "🤟", "👏", "🙌", "👋", "🙏", "👀", "✍️", "🤝",
+    "❤️", "🔥", "😊", "😂", "😮", "🤔", "🎉", "💡", "🚨", "💯"
 )
 
 private fun fmtMs(ms: Long): String {
@@ -96,13 +104,12 @@ fun DualFeedStoryReader(
     var topPane by remember(story.id) { mutableStateOf("subject") } // "subject" | "signer"
     var layoutOverride by remember(story.id) { mutableStateOf("auto") } // "auto" | "vertical" | "horizontal"
 
-    var compareMode by remember(story.id) { mutableStateOf(false) }
-    var comparePct by remember(story.id) { mutableStateOf(0.50f) }
-    var compareTop by remember(story.id) { mutableStateOf("original") } // "original" | "upres"
+    var clarityEnhanced by remember(story.id) { mutableStateOf(false) }
     var cinemaMode by remember(story.id) { mutableStateOf(false) }
 
     var captionsVisible by remember(story.id) { mutableStateOf(initialCaptionsEnabled) }
-    var captionMenuOpen by remember { mutableStateOf(false) }
+    var playerSettingsOpen by remember { mutableStateOf(false) }
+    var settingsSubMenu by remember { mutableStateOf("root") } // "root" | "speed" | "layout" | "captions" | "sync"
     var captionSize by remember { mutableStateOf("md") } // "sm" | "md" | "lg"
     var captionTrack by remember { mutableStateOf("signer") } // "signer" | "subject" | "both"
     var captionTheme by remember { mutableStateOf("classic") } // "classic" | "amber"
@@ -119,14 +126,44 @@ fun DualFeedStoryReader(
 
     var activeTab by remember(story.id) { mutableStateOf("comments") } // "comments" | "details" | "transcript"
     var draftComment by remember(story.id) { mutableStateOf("") }
-    var draftSigned by remember(story.id) { mutableStateOf(false) }
+    var isRecordingVideoReply by remember(story.id) { mutableStateOf(false) }
+    var recordedVideoSec by remember(story.id) { mutableStateOf(0) }
+    var attachedVideoSec by remember(story.id) { mutableStateOf<Int?>(null) }
+    var emojiDrawerOpen by remember(story.id) { mutableStateOf(false) }
+    var playingCommentId by remember(story.id) { mutableStateOf<String?>(null) }
     var comments by remember(story.id) {
         mutableStateOf(
             listOf(
-                LocalDualComment("c1", "Karen D.", "Having the interpreter stacked or side-by-side makes every detail clear.", 14, false),
-                LocalDualComment("c2", "Marcus J.", "Signed TTSL reply: Will regional briefings include live TSL too?", 32, true)
+                LocalDualComment(
+                    id = "c2",
+                    author = "Marcus J.",
+                    text = "Will regional briefings include live TSL too? 🤟👀",
+                    timestampSec = 32,
+                    isSignedReply = true,
+                    videoDurationSec = 9,
+                    videoClipLabel = "TSL Video Reply · Front Cam",
+                    reactions = mapOf("🤟" to 6, "👏" to 3, "❤️" to 2)
+                ),
+                LocalDualComment(
+                    id = "c1",
+                    author = "Karen D.",
+                    text = "Having the interpreter stacked or side-by-side makes every detail clear! 🙌🔥",
+                    timestampSec = 14,
+                    isSignedReply = false,
+                    reactions = mapOf("🙌" to 4, "🔥" to 2)
+                )
             )
         )
+    }
+
+    LaunchedEffect(isRecordingVideoReply) {
+        if (isRecordingVideoReply) {
+            recordedVideoSec = 0
+            while (isRecordingVideoReply && recordedVideoSec < 60) {
+                delay(1000L)
+                recordedVideoSec += 1
+            }
+        }
     }
 
     // Save each panel's last played frame independently; active playing video drives shared timeline controls
@@ -247,29 +284,15 @@ fun DualFeedStoryReader(
     }
 
     val playerCardContent: @Composable (Boolean) -> Unit = { isCinema ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(if (isCinema) 0.dp else 14.dp))
-                .background(Color(0xFF060913))
-                .border(if (isCinema) 0.dp else 1.dp, Color(0x738B5CF6), RoundedCornerShape(if (isCinema) 0.dp else 14.dp))
+                .clip(RoundedCornerShape(if (isCinema) 0.dp else 12.dp))
+                .background(Color(0xFF0A0A0A))
+                .border(if (isCinema) 0.dp else 1.dp, Color(0xFF222222), RoundedCornerShape(if (isCinema) 0.dp else 12.dp))
         ) {
-            if (compareMode) {
-                UpresComparisonStage(
-                    story = story,
-                    serverUrl = serverUrl,
-                    useVertical = useVerticalSplit,
-                    comparePct = comparePct,
-                    compareTop = compareTop,
-                    isPaused = subjectPaused && signerPaused,
-                    playbackSpeed = playbackSpeed,
-                    stageHeightDp = if (isCinema) 440 else if (useVerticalSplit) 340 else 230,
-                    onComparePctChange = { comparePct = it },
-                    onPositionMs = { subjectPositionMs = it },
-                    onDurationMs = { if (it > 0L) durationMs = it },
-                    onSwapOrder = { compareTop = if (compareTop == "original") "upres" else "original" }
-                )
-            } else {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Always split the TWO distinct feeds (Subject Feed + TSL Interpreter) — never duplicate one video
                 DualFeedSplitStage(
                     story = story,
                     serverUrl = serverUrl,
@@ -304,194 +327,233 @@ fun DualFeedStoryReader(
                     },
                     onSwapPanes = { topPane = if (topPane == "subject") "signer" else "subject" }
                 )
-            }
 
-            // Literal Below-Video Closed Captions Bar
-            if (captionsVisible) {
-                val signTxt = activeCue?.signerCaption.orEmpty()
-                val subjTxt = activeCue?.subjectCaption.orEmpty()
-                val capText = when (captionTrack) {
-                    "subject" -> subjTxt.ifBlank { signTxt }
-                    "both" -> if (signTxt.isNotBlank() && subjTxt.isNotBlank() && signTxt != subjTxt) {
-                        "Audio: $subjTxt  |  TSL: $signTxt"
-                    } else signTxt.ifBlank { subjTxt }
-                    else -> signTxt.ifBlank { subjTxt }
-                }.ifBlank { "TSL & Captions synchronized" }
+                // Literal Below-Video Closed Captions Bar (clean dark obsidian)
+                if (captionsVisible) {
+                    val signTxt = activeCue?.signerCaption.orEmpty()
+                    val subjTxt = activeCue?.subjectCaption.orEmpty()
+                    val capText = when (captionTrack) {
+                        "subject" -> subjTxt.ifBlank { signTxt }
+                        "both" -> if (signTxt.isNotBlank() && subjTxt.isNotBlank() && signTxt != subjTxt) {
+                            "Audio: $subjTxt  |  TSL: $signTxt"
+                        } else signTxt.ifBlank { subjTxt }
+                        else -> signTxt.ifBlank { subjTxt }
+                    }.ifBlank { "TSL & Captions synchronized" }
 
-                val capFontSp = when (captionSize) {
-                    "sm" -> 12.sp
-                    "lg" -> 16.sp
-                    else -> 14.sp
-                }
-                val isAmber = captionTheme == "amber"
+                    val capFontSp = when (captionSize) {
+                        "sm" -> 11.sp
+                        "lg" -> 15.sp
+                        else -> 13.sp
+                    }
+                    val isAmber = captionTheme == "amber"
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(if (isAmber) Color.Black else Color(0xFF020617))
-                        .border(0.5.dp, if (isAmber) Color(0x73FBBF24) else Color(0x4738BDF8))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = capText,
-                            color = if (isAmber) Color(0xFFFDE047) else Color.White,
-                            fontSize = capFontSp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
-                        )
-                        if (captionShowGloss && !activeCue?.signerGloss.isNullOrBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF080808))
+                            .border(0.5.dp, if (isAmber) Color(0x66FBBF24) else Color(0xFF242424))
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "TSL GLOSS: ${activeCue!!.signerGloss}",
-                                color = Color(0xFFC4B5FD),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(top = 2.dp)
+                                text = capText,
+                                color = if (isAmber) Color(0xFFFDE047) else Color(0xFFF5F5F5),
+                                fontSize = capFontSp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center
                             )
+                            if (captionShowGloss && !activeCue?.signerGloss.isNullOrBlank()) {
+                                Text(
+                                    text = "GLOSS: ${activeCue!!.signerGloss}",
+                                    color = Color(0xFFA3A3A3),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
                         }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        SmallControlChip("⚙", captionMenuOpen) { captionMenuOpen = !captionMenuOpen }
-                        SmallControlChip("✕", false) {
-                            captionsVisible = false
-                            captionMenuOpen = false
-                            onCaptionsPrefChange(false)
-                        }
+                        Text(
+                            text = "✕",
+                            color = Color(0xFF9CA3AF),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .clickable {
+                                    captionsVisible = false
+                                    onCaptionsPrefChange(false)
+                                }
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
                     }
                 }
-            }
 
-            // Caption Flexibility Options Bar
-            if (captionMenuOpen) {
+                // Sleek Compact YouTube-Style Scrubber + Single Dense Transport Bar
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFF0F172A))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .background(Color(0xFF0F0F0F))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Size:", color = InclusaveTokens.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        listOf("sm" to "S", "md" to "M", "lg" to "L").forEach { (k, lbl) ->
-                            SmallControlChip(lbl, captionSize == k) { captionSize = k; captionsVisible = true }
-                        }
-                        Spacer(Modifier.width(4.dp))
-                        Text("Track:", color = InclusaveTokens.TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        listOf("signer" to "TSL", "subject" to "Audio", "both" to "Both").forEach { (k, lbl) ->
-                            SmallControlChip(lbl, captionTrack == k) { captionTrack = k; captionsVisible = true }
-                        }
+                        val safeDur = durationMs.coerceAtLeast(1000L).toFloat()
+                        Slider(
+                            value = (effectivePosMs.coerceIn(0L, durationMs.coerceAtLeast(1000L)) / safeDur),
+                            onValueChange = { frac -> seekBothTo((frac * safeDur).toLong()) },
+                            modifier = Modifier.weight(1f).height(22.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(0xFFEF4444),
+                                activeTrackColor = Color(0xFFEF4444),
+                                inactiveTrackColor = Color(0xFF333333)
+                            )
+                        )
+                        Text(
+                            text = "${fmtMs(effectivePosMs)} / ${fmtMs(durationMs)}",
+                            color = Color(0xFFD4D4D8),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SmallControlChip("Amber", captionTheme == "amber") {
-                            captionTheme = if (captionTheme == "amber") "classic" else "amber"
-                            captionsVisible = true
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            YtIconAction(if (subjectPaused && signerPaused) "▶" else "❚❚", !(subjectPaused && signerPaused)) { toggleBothPlay() }
+                            YtIconAction("-10s", false) { seekBothTo(effectivePosMs - 10_000L) }
+                            YtIconAction("+10s", false) { seekBothTo(effectivePosMs + 10_000L) }
+                            YtIconAction(if (useVerticalSplit) "↕" else "↔", false) {
+                                layoutOverride = if (useVerticalSplit) "horizontal" else "vertical"
+                            }
+                            YtIconAction("⇅", false) {
+                                topPane = if (topPane == "subject") "signer" else "subject"
+                            }
                         }
-                        SmallControlChip("Gloss", captionShowGloss) {
-                            captionShowGloss = !captionShowGloss
-                            captionsVisible = true
-                        }
-                        SmallControlChip("Hide CC", false) {
-                            captionsVisible = false
-                            captionMenuOpen = false
-                            onCaptionsPrefChange(false)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            YtIconAction("CC", captionsVisible) {
+                                captionsVisible = !captionsVisible
+                                onCaptionsPrefChange(captionsVisible)
+                            }
+                            YtIconAction(if (isCinema) "⤢" else "⛶", isCinema) { cinemaMode = !cinemaMode }
+                            YtIconAction("⚙", playerSettingsOpen) {
+                                playerSettingsOpen = !playerSettingsOpen
+                                if (playerSettingsOpen) settingsSubMenu = "root"
+                            }
                         }
                     }
                 }
             }
 
-            // Unified Scrubber + Controls Bar
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF0B1120))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // Sleek YouTube-Style Dark Internal Settings Overlay (<= 48% screen width, dense #0F0F0F menu)
+            if (playerSettingsOpen) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 8.dp, bottom = 52.dp)
+                        .fillMaxWidth(0.48f)
+                        .widthIn(min = 176.dp, max = 230.dp)
+                        .zIndex(30f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xF50F0F0F))
+                        .border(0.8.dp, Color(0xFF2A2A2A), RoundedCornerShape(10.dp))
+                        .padding(vertical = 4.dp)
                 ) {
-                    val safeDur = durationMs.coerceAtLeast(1000L).toFloat()
-                    Slider(
-                        value = (effectivePosMs.coerceIn(0L, durationMs.coerceAtLeast(1000L)) / safeDur),
-                        onValueChange = { frac -> seekBothTo((frac * safeDur).toLong()) },
-                        modifier = Modifier.weight(1f).height(26.dp),
-                        colors = SliderDefaults.colors(
-                            thumbColor = Color(0xFFA78BFA),
-                            activeTrackColor = Color(0xFF8B5CF6),
-                            inactiveTrackColor = Color(0xFF334155)
-                        )
-                    )
-                    Text(
-                        text = "${fmtMs(effectivePosMs)} / ${fmtMs(durationMs)}",
-                        color = Color(0xFFCBD5E1),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SmallControlChip(if (subjectPaused && signerPaused) "▶" else "❚❚", !(subjectPaused && signerPaused)) { toggleBothPlay() }
-                    SmallControlChip("-10s", false) { seekBothTo(effectivePosMs - 10_000L) }
-                    SmallControlChip("+10s", false) { seekBothTo(effectivePosMs + 10_000L) }
-                    SmallControlChip("${playbackSpeed}x", false) {
-                        val speeds = listOf(0.75f, 1.0f, 1.25f, 1.5f)
-                        playbackSpeed = speeds[(speeds.indexOf(playbackSpeed) + 1) % speeds.size]
-                    }
-                    SmallControlChip("CC", captionsVisible) {
-                        captionsVisible = !captionsVisible
-                        if (!captionsVisible) captionMenuOpen = false
-                        onCaptionsPrefChange(captionsVisible)
-                    }
-                    SmallControlChip("CC ▾", captionMenuOpen) {
-                        captionMenuOpen = !captionMenuOpen
-                        if (captionMenuOpen && !captionsVisible) captionsVisible = true
-                    }
-                    SmallControlChip("Upres", compareMode) { compareMode = !compareMode }
-                    SmallControlChip(if (isCinema) "Exit Cinema" else "Cinema", isCinema) { cinemaMode = !cinemaMode }
-                }
-
-                // Stack / Side-by-Side + Swap Order + Presets Row
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SmallControlChip(if (useVerticalSplit) "↕ Stacked" else "↔ Side-by-Side", useVerticalSplit) {
-                        layoutOverride = if (useVerticalSplit) "horizontal" else "vertical"
-                    }
-                    if (compareMode) {
-                        SmallControlChip(if (useVerticalSplit) "⇅ Swap Top/Bottom" else "⇅ Swap Sides", false) {
-                            compareTop = if (compareTop == "original") "upres" else "original"
+                    when (settingsSubMenu) {
+                        "root" -> {
+                            YtMenuRow("Playback speed", "${playbackSpeed}x ›") { settingsSubMenu = "speed" }
+                            YtMenuDivider()
+                            YtMenuRow("Split layout", if (useVerticalSplit) "Stacked ›" else "Side-by-Side ›") { settingsSubMenu = "layout" }
+                            YtMenuDivider()
+                            YtMenuRow("Captions", if (captionsVisible) "${captionTrack.uppercase()} · ${captionSize.uppercase()} ›" else "Off ›") { settingsSubMenu = "captions" }
+                            YtMenuDivider()
+                            YtMenuRow("TSL sync offset", "${syncOffsetMs}ms ›") { settingsSubMenu = "sync" }
+                            YtMenuDivider()
+                            YtMenuRow("Clarity (Upres)", if (clarityEnhanced) "HD+ On" else "Standard") {
+                                clarityEnhanced = !clarityEnhanced
+                            }
+                            YtMenuDivider()
+                            YtMenuRow("Cinema mode", if (cinemaMode) "On" else "Off") {
+                                cinemaMode = !cinemaMode
+                                playerSettingsOpen = false
+                            }
                         }
-                        SmallControlChip("50/50", kotlin.math.abs(comparePct - 0.5f) < 0.03f) { comparePct = 0.50f }
-                        SmallControlChip("Full Top", comparePct > 0.96f) { comparePct = 1.0f }
-                        SmallControlChip("Full Bottom", comparePct < 0.04f) { comparePct = 0.0f }
-                    } else {
-                        SmallControlChip(if (useVerticalSplit) "⇅ Swap Top/Bottom" else "⇅ Swap Sides", false) {
-                            topPane = if (topPane == "subject") "signer" else "subject"
+                        "speed" -> {
+                            YtMenuHeader("‹ Playback speed") { settingsSubMenu = "root" }
+                            listOf(0.75f, 1.0f, 1.25f, 1.5f).forEach { spd ->
+                                YtMenuRow("${spd}x", if (playbackSpeed == spd) "✓" else "") {
+                                    playbackSpeed = spd
+                                    settingsSubMenu = "root"
+                                }
+                            }
                         }
-                        SmallControlChip("70/30", kotlin.math.abs(splitPct - 0.70f) < 0.03f) { splitPct = 0.70f }
-                        SmallControlChip("50/50", kotlin.math.abs(splitPct - 0.50f) < 0.03f) { splitPct = 0.50f }
-                        SmallControlChip("30/70", kotlin.math.abs(splitPct - 0.30f) < 0.03f) { splitPct = 0.30f }
-                        SmallControlChip("Subject Only", splitPct > 0.98f) { splitPct = 1.0f }
-                        SmallControlChip("Signer Only", splitPct < 0.02f) { splitPct = 0.0f }
+                        "layout" -> {
+                            YtMenuHeader("‹ Split layout") { settingsSubMenu = "root" }
+                            YtMenuRow("Auto", if (layoutOverride == "auto") "✓" else "") { layoutOverride = "auto"; settingsSubMenu = "root" }
+                            YtMenuRow("Top / Bottom", if (layoutOverride == "vertical") "✓" else "") { layoutOverride = "vertical"; settingsSubMenu = "root" }
+                            YtMenuRow("Side-by-Side", if (layoutOverride == "horizontal") "✓" else "") { layoutOverride = "horizontal"; settingsSubMenu = "root" }
+                            YtMenuDivider()
+                            YtMenuRow("Swap panes (⇅)", if (topPane == "signer") "TSL 1st" else "Subj 1st") {
+                                topPane = if (topPane == "subject") "signer" else "subject"
+                            }
+                            YtMenuRow("Ratio 50 / 50", if (kotlin.math.abs(splitPct - 0.50f) < 0.03f) "✓" else "") { splitPct = 0.50f }
+                            YtMenuRow("Ratio 70 / 30", if (kotlin.math.abs(splitPct - 0.70f) < 0.03f) "✓" else "") { splitPct = 0.70f }
+                            YtMenuRow("Subject only", if (splitPct > 0.98f) "✓" else "") { splitPct = 1.0f }
+                            YtMenuRow("Signer only", if (splitPct < 0.02f) "✓" else "") { splitPct = 0.0f }
+                        }
+                        "captions" -> {
+                            YtMenuHeader("‹ Captions (CC)") { settingsSubMenu = "root" }
+                            YtMenuRow("Show captions", if (captionsVisible) "On" else "Off") {
+                                captionsVisible = !captionsVisible
+                                onCaptionsPrefChange(captionsVisible)
+                            }
+                            YtMenuRow("Track", captionTrack.uppercase()) {
+                                captionTrack = when (captionTrack) {
+                                    "signer" -> "subject"
+                                    "subject" -> "both"
+                                    else -> "signer"
+                                }
+                                captionsVisible = true
+                            }
+                            YtMenuRow("Text size", captionSize.uppercase()) {
+                                captionSize = when (captionSize) {
+                                    "sm" -> "md"
+                                    "md" -> "lg"
+                                    else -> "sm"
+                                }
+                                captionsVisible = true
+                            }
+                            YtMenuRow("High-contrast amber", if (captionTheme == "amber") "On" else "Off") {
+                                captionTheme = if (captionTheme == "amber") "classic" else "amber"
+                                captionsVisible = true
+                            }
+                            YtMenuRow("Show TSL gloss", if (captionShowGloss) "On" else "Off") {
+                                captionShowGloss = !captionShowGloss
+                                captionsVisible = true
+                            }
+                        }
+                        "sync" -> {
+                            YtMenuHeader("‹ TSL sync offset") { settingsSubMenu = "root" }
+                            YtMenuRow("-250 ms", "") { syncOffsetMs = (syncOffsetMs - 250L).coerceAtLeast(-5000L) }
+                            YtMenuRow("Reset (0 ms)", if (syncOffsetMs == 0L) "✓" else "") { syncOffsetMs = 0L }
+                            YtMenuRow("+250 ms", "") { syncOffsetMs = (syncOffsetMs + 250L).coerceAtMost(5000L) }
+                            YtMenuRow("Current", "${syncOffsetMs} ms") {}
+                        }
                     }
                 }
             }
@@ -568,58 +630,181 @@ fun DualFeedStoryReader(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF0F172A))
-                        .border(1.dp, Color(0x3394A3B8), RoundedCornerShape(12.dp))
+                        .background(Color(0xFF0F0F0F))
+                        .border(1.dp, Color(0xFF262626), RoundedCornerShape(12.dp))
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(
-                        value = draftComment,
-                        onValueChange = { draftComment = it },
-                        placeholder = { Text("Add a comment or signed reply...", color = InclusaveTokens.TextMuted, fontSize = 13.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFFA78BFA),
-                            unfocusedBorderColor = Color(0x4D94A3B8)
-                        )
-                    )
+                    // DHH-First Video Comment Composer Header
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SmallControlChip(if (draftSigned) "✓ Signed Reply Tag" else "🎥 Attach Signed Reply", draftSigned) {
-                            draftSigned = !draftSigned
-                        }
-                        SmallControlChip("Post @ ${fmtMs(effectivePosMs)}", true) {
-                            val txt = draftComment.trim()
-                            if (txt.isNotEmpty() || draftSigned) {
-                                comments = listOf(
-                                    LocalDualComment(
-                                        id = "c-${System.currentTimeMillis()}",
-                                        author = "David W.",
-                                        text = txt.ifEmpty { "Signed TTSL reply attached" },
-                                        timestampSec = (effectivePosMs / 1000L).toInt(),
-                                        isSignedReply = draftSigned
-                                    )
-                                ) + comments
-                                draftComment = ""
-                                draftSigned = false
+                        Text("DHH Video & Emoji Replies", color = Color(0xFFF5F5F5), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("@ ${fmtMs(effectivePosMs)}", color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    // Primary 1-Tap TSL Video Reply Recorder
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isRecordingVideoReply) Color(0xFF450A0A) else Color(0xFF1A1A1A))
+                            .border(
+                                1.dp,
+                                if (isRecordingVideoReply) Color(0xFFEF4444) else if (attachedVideoSec != null) Color(0xFF10B981) else Color(0xFF333333),
+                                RoundedCornerShape(10.dp)
+                            )
+                            .clickable {
+                                if (isRecordingVideoReply) {
+                                    isRecordingVideoReply = false
+                                    attachedVideoSec = recordedVideoSec.coerceAtLeast(3)
+                                } else {
+                                    isRecordingVideoReply = true
+                                    attachedVideoSec = null
+                                }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isRecordingVideoReply) Color(0xFFEF4444) else Color(0xFF10B981)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(if (isRecordingVideoReply) "■" else "🎥", fontSize = 12.sp, color = Color.White)
+                            }
+                            Column {
+                                Text(
+                                    text = when {
+                                        isRecordingVideoReply -> "Recording ${LanguagePackManager.activeTerritory().signLangCode} Video Reply... 0:${recordedVideoSec.toString().padStart(2, '0')}"
+                                        attachedVideoSec != null -> "${LanguagePackManager.activeTerritory().signLangCode} Video Reply Ready (0:${attachedVideoSec!!.toString().padStart(2, '0')})"
+                                        else -> "Record ${LanguagePackManager.activeTerritory().signLangCode} Video Comment"
+                                    },
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = when {
+                                        isRecordingVideoReply -> "Tap to stop & attach clip"
+                                        attachedVideoSec != null -> "Tap to re-record · Ready to post"
+                                        else -> "Sign directly with front camera · Primary DHH reply"
+                                    },
+                                    color = Color(0xFFA3A3A3),
+                                    fontSize = 10.sp
+                                )
                             }
                         }
+                        if (attachedVideoSec != null && !isRecordingVideoReply) {
+                            Text(
+                                "✕",
+                                color = Color(0xFF9CA3AF),
+                                fontSize = 12.sp,
+                                modifier = Modifier.clickable { attachedVideoSec = null }.padding(4.dp)
+                            )
+                        }
                     }
+
+                    // Quick Expressive DHH Emoji Pack Bar
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val visibleEmojis = if (emojiDrawerOpen) DhhEmojiPack else DhhEmojiPack.take(8)
+                        visibleEmojis.forEach { emo ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF1A1A1A))
+                                    .border(0.6.dp, Color(0xFF2E2E2E), RoundedCornerShape(8.dp))
+                                    .clickable { draftComment = (draftComment + emo).trimStart() }
+                                    .padding(horizontal = 7.dp, vertical = 4.dp)
+                            ) {
+                                Text(emo, fontSize = 15.sp)
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF262626))
+                                .clickable { emojiDrawerOpen = !emojiDrawerOpen }
+                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                        ) {
+                            Text(if (emojiDrawerOpen) "Less" else "+ More", color = Color(0xFFD4D4D8), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+
+                    // Optional Caption / Text Field + Post Action
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = draftComment,
+                            onValueChange = { draftComment = it },
+                            placeholder = { Text("Add caption, text, or emoji...", color = Color(0xFF737373), fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = Color(0xFF10B981),
+                                unfocusedBorderColor = Color(0xFF333333)
+                            )
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF10B981))
+                                .clickable {
+                                    val txt = draftComment.trim()
+                                    val hasVid = attachedVideoSec != null
+                                    if (txt.isNotEmpty() || hasVid) {
+                                        comments = listOf(
+                                            LocalDualComment(
+                                                id = "c-${System.currentTimeMillis()}",
+                                                author = "David W.",
+                                                text = txt.ifEmpty { "Signed TSL video reply 🤟" },
+                                                timestampSec = (effectivePosMs / 1000L).toInt(),
+                                                isSignedReply = hasVid,
+                                                videoDurationSec = attachedVideoSec,
+                                                videoClipLabel = if (hasVid) "TSL Video Reply · Front Cam" else null,
+                                                reactions = mapOf("🤟" to 1)
+                                            )
+                                        ) + comments
+                                        draftComment = ""
+                                        attachedVideoSec = null
+                                        isRecordingVideoReply = false
+                                    }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp)
+                        ) {
+                            Text("Post", color = Color(0xFF042F2E), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+
+                    // Comment Thread Cards (Video-Primary + Tap-to-React Emojis)
                     comments.forEach { c ->
+                        val isPlayingReply = playingCommentId == c.id
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF0B1120))
-                                .border(1.dp, Color(0x2694A3B8), RoundedCornerShape(10.dp))
-                                .padding(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                .background(Color(0xFF161616))
+                                .border(0.8.dp, Color(0xFF282828), RoundedCornerShape(10.dp))
+                                .padding(9.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -628,24 +813,89 @@ fun DualFeedStoryReader(
                                 Text(c.author, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 if (c.isSignedReply) {
                                     Text(
-                                        "Signed Reply",
+                                        "TSL VIDEO",
                                         color = Color(0xFF6EE7B7),
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0x2610B981)).padding(horizontal = 6.dp, vertical = 1.dp)
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(Color(0x2E10B981))
+                                            .padding(horizontal = 5.dp, vertical = 1.dp)
                                     )
                                 }
                                 if (c.timestampSec != null) {
                                     Text(
                                         "@ ${fmtMs(c.timestampSec * 1000L)}",
                                         color = Color(0xFF7DD3FC),
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.clickable { seekBothTo(c.timestampSec * 1000L) }
                                     )
                                 }
                             }
-                            Text(c.text, color = Color(0xFFE2E8F0), fontSize = 13.sp, lineHeight = 18.sp)
+                            if (c.isSignedReply) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (isPlayingReply) Color(0xFF064E3B) else Color(0xFF0A0A0A))
+                                        .border(0.8.dp, if (isPlayingReply) Color(0xFF34D399) else Color(0xFF2E2E2E), RoundedCornerShape(8.dp))
+                                        .clickable { playingCommentId = if (isPlayingReply) null else c.id }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(if (isPlayingReply) "❚❚" else "▶", color = Color(0xFF6EE7B7), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            c.videoClipLabel ?: "TSL Video Reply",
+                                            color = Color(0xFFE5E7EB),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    Text(
+                                        "0:${(c.videoDurationSec ?: 6).toString().padStart(2, '0')}",
+                                        color = Color(0xFF9CA3AF),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            Text(c.text, color = Color(0xFFE5E5E5), fontSize = 12.sp, lineHeight = 17.sp)
+                            // Tap-to-React Emoji Bar
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val quickReacts = listOf("🤟", "👏", "❤️", "🔥")
+                                quickReacts.forEach { emo ->
+                                    val cnt = c.reactions[emo] ?: 0
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(99.dp))
+                                            .background(if (cnt > 0) Color(0xFF262626) else Color(0xFF1A1A1A))
+                                            .border(0.6.dp, if (cnt > 0) Color(0xFF404040) else Color(0xFF262626), RoundedCornerShape(99.dp))
+                                            .clickable {
+                                                comments = comments.map { item ->
+                                                    if (item.id == c.id) {
+                                                        val next = item.reactions.toMutableMap()
+                                                        next[emo] = (next[emo] ?: 0) + 1
+                                                        item.copy(reactions = next)
+                                                    } else item
+                                                }
+                                            }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(emo, fontSize = 11.sp)
+                                        if (cnt > 0) {
+                                            Text("$cnt", color = Color(0xFFD4D4D8), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1502,12 +1752,90 @@ private fun PaneSwapBadge(
 private fun SmallControlChip(label: String, active: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (active) Color(0xFF6D28D9) else Color(0xFF1E293B))
-            .border(1.dp, if (active) Color(0xFFA78BFA) else Color(0x3894A3B8), RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (active) Color(0xFF27272A) else Color(0xFF141416))
+            .border(0.8.dp, if (active) Color(0xFF71717A) else Color(0xFF27272A), RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
-        Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = if (active) Color.White else Color(0xFFD4D4D8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
+}
+
+@Composable
+private fun YtIconAction(label: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(5.dp))
+            .background(if (active) Color(0x33FFFFFF) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (active) Color.White else Color(0xFFD4D4D8),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun YtMenuHeader(title: String, onBack: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onBack)
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        YtMenuDivider()
+    }
+}
+
+@Composable
+private fun YtMenuRow(label: String, value: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            color = Color(0xFFF4F4F5),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (value.isNotEmpty()) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = value,
+                color = Color(0xFFA1A1AA),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun YtMenuDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(0.6.dp)
+            .background(Color(0xFF262626))
+    )
 }

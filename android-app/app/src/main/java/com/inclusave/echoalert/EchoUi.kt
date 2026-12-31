@@ -313,6 +313,11 @@ fun EchoSettingsScreen(
     defaultRightSection: String, onDefaultRightSection: (String) -> Unit,
     online: Boolean,
     serverUrl: String, onServerUrl: (String) -> Unit,
+    bootstrapBeaconUrl: String = "", onBootstrapBeaconUrl: (String) -> Unit = {},
+    effectiveStreamBaseUrl: String = serverUrl,
+    remoteConfig: RemoteConfigPayload = RemoteConfigPayload(),
+    updateStatusText: String? = null,
+    onInstallUpdate: (() -> Unit)? = null,
     onSync: () -> Unit,
     emergencyActive: Boolean, onEmergencyActive: (Boolean) -> Unit,
     amberVisible: Boolean, onAmberVisible: (Boolean) -> Unit,
@@ -441,14 +446,25 @@ fun EchoSettingsScreen(
             }
         }
         item {
+            TerritoryAndLanguagePackCard(ctx = androidx.compose.ui.platform.LocalContext.current)
+        }
+        item {
             OpenSourceAiAndTelemetryCard(ctx = androidx.compose.ui.platform.LocalContext.current)
         }
         item {
-            EchoSection("Connection", "Where the app gets its news and alerts.") {
+            EchoSection("Connection", "Where the app gets its news, alerts, and Central Command updates.") {
                 OutlinedTextField(
                     value = serverUrl,
                     onValueChange = onServerUrl,
                     label = { Text("Server address") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = bootstrapBeaconUrl,
+                    onValueChange = onBootstrapBeaconUrl,
+                    label = { Text("Central Command beacon URL (optional failover JSON)") },
+                    placeholder = { Text("https://.../echo-alert-config.json") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -459,6 +475,18 @@ fun EchoSettingsScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EchoGhostButton("USB", { onServerUrl("http://127.0.0.1:8121") }, Modifier.weight(1f))
                     EchoGhostButton("Emulator", { onServerUrl("http://10.0.2.2:8121") }, Modifier.weight(1f))
+                }
+                val curVer = remember { AppUpdater.currentVersionCode(context) }
+                Text(
+                    "Active stream host: ${effectiveStreamBaseUrl.ifBlank { serverUrl }} · Poll: ${remoteConfig.pollIntervalSec}s · App vCode $curVer",
+                    color = InclusaveTokens.TextMuted,
+                    fontSize = 11.sp
+                )
+                if (!updateStatusText.isNullOrBlank()) {
+                    Text(updateStatusText, color = Color(0xFFFDE047), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (onInstallUpdate != null && remoteConfig.latestVersionCode > curVer && remoteConfig.apkUrl.isNotBlank()) {
+                    EchoButton("Install Central Command Update (v${remoteConfig.latestVersionCode})", onInstallUpdate)
                 }
                 EchoButton(if (simulateOffline) "Offline. Using saved items" else "Update now", onSync)
             }

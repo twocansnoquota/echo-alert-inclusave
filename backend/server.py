@@ -45,6 +45,8 @@ ANEESA_SESSION_SECRET = _require_secret("ANEESA_SESSION_SECRET")
 ANEESA_SESSION_TTL_SEC = 7 * 24 * 3600
 DEFAULT_DB = os.path.join(os.path.dirname(__file__), "iteration1.db")
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+RELEASES_DIR = os.path.join(os.path.dirname(__file__), "releases")
+LATEST_APK_FILENAME = "echo-alert-latest.apk"
 DB_LOCK = threading.Lock()
 SCRUB_CACHE_LOCK = threading.Lock()
 SCRUB_FRAME_CACHE: dict[tuple[str, int, int], bytes] = {}
@@ -1892,24 +1894,60 @@ def store_signed_video(vdata: str) -> str:
     return "/uploads/signed_comments/" + fname
 
 
-def _load_remote_config(conn) -> dict:
-    row = conn.execute("SELECT value_json, updated_at_utc, updated_by FROM remote_config WHERE config_key='global'").fetchone()
-    if row:
-        try:
-            data = json.loads(row["value_json"])
-            data["updated_at"] = row["updated_at_utc"]
-            data["updated_by"] = row["updated_by"]
-            return data
-        except Exception:
-            pass
+def _default_remote_config() -> dict:
     return {
+        "api_base_url": "",
         "stream_base_url": "",
         "tsl_stream_override": "",
         "poll_interval_sec": 8,
         "emergency_broadcast_msg": "",
         "ambient_listener_recommended": True,
+        "feature_flags": {},
+        "latest_version_code": 1,
+        "min_version_code": 1,
+        "apk_url": "",
+        "apk_sha256": "",
+        "release_notes": "",
         "updated_at": utc_now(),
         "updated_by": "system",
+    }
+
+
+def _load_remote_config(conn) -> dict:
+    base = _default_remote_config()
+    row = conn.execute("SELECT value_json, updated_at_utc, updated_by FROM remote_config WHERE config_key='global'").fetchone()
+    if row:
+        try:
+            data = json.loads(row["value_json"])
+            if isinstance(data, dict):
+                base.update(data)
+            base["updated_at"] = row["updated_at_utc"]
+            base["updated_by"] = row["updated_by"]
+            return base
+        except Exception:
+            pass
+    return base
+
+
+def _local_release_apk_info() -> dict:
+    full = os.path.join(RELEASES_DIR, LATEST_APK_FILENAME)
+    if not os.path.isfile(full):
+        return {"available": False, "filename": LATEST_APK_FILENAME, "apk_url": "", "size_bytes": 0, "sha256": ""}
+    h = hashlib.sha256()
+    with open(full, "rb") as fh:
+        while True:
+            chunk = fh.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+    st = os.stat(full)
+    return {
+        "available": True,
+        "filename": LATEST_APK_FILENAME,
+        "apk_url": "/v1/releases/latest.apk",
+        "size_bytes": st.st_size,
+        "sha256": h.hexdigest(),
+        "modified_utc": datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).isoformat().replace("+00:00", "Z"),
     }
 
 
@@ -2237,11 +2275,38 @@ class Iteration1Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
 
+    def _serve_release_apk(self, send_body: bool = True) -> None:
+        full = os.path.join(RELEASES_DIR, LATEST_APK_FILENAME)
+        if not os.path.isfile(full):
+            return self._send_err(404, "ERR_NOT_FOUND", "No release APK published yet")
+        info = _local_release_apk_info()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/vnd.android.package-archive")
+        self.send_header("Content-Disposition", f'attachment; filename="{LATEST_APK_FILENAME}"')
+        self.send_header("Content-Length", str(info["size_bytes"]))
+        self.send_header("X-Apk-Sha256", info["sha256"])
+        self.send_header("Cache-Control", "no-store, private")
+        self._security_headers()
+        self.end_headers()
+        if not send_body:
+            return
+        try:
+            with open(full, "rb") as fh:
+                while True:
+                    buf = fh.read(65536)
+                    if not buf:
+                        break
+                    self.wfile.write(buf)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
     def do_HEAD(self):
         parsed = urlparse(self.path)
         m_stream = re.fullmatch(r"/v1/media/stream/([^/]+)", parsed.path)
         if m_stream:
             return self._serve_video_stream(m_stream.group(1), send_body=False)
+        if parsed.path == "/v1/releases/latest.apk":
+            return self._serve_release_apk(send_body=False)
         self.send_response(200)
         self.send_header("Content-Length", "0")
         self._security_headers()
@@ -2329,6 +2394,12 @@ class Iteration1Handler(BaseHTTPRequestHandler):
                 cfg = _load_remote_config(conn)
                 conn.close()
             return self._send_json(200, cfg)
+
+        if path == "/v1/releases/info":
+            return self._send_json(200, _local_release_apk_info())
+
+        if path == "/v1/releases/latest.apk":
+            return self._serve_release_apk(send_body=True)
 
         if path == "/v1/devices":
             claims = self._require(("CHIEF_EDITOR", "CMS_ADMIN", "CURATOR", "SUPERVISOR"))
@@ -3024,9 +3095,38 @@ class Iteration1Handler(BaseHTTPRequestHandler):
             now_utc = utc_now()
             with DB_LOCK, db(self.server.db_path) as conn:
                 cur = _load_remote_config(conn)
-                for k in ("stream_base_url", "tsl_stream_override", "poll_interval_sec", "emergency_broadcast_msg", "ambient_listener_recommended"):
-                    if k in body:
-                        cur[k] = body[k]
+                str_keys = (
+                    "api_base_url",
+                    "stream_base_url",
+                    "tsl_stream_override",
+                    "emergency_broadcast_msg",
+                    "apk_url",
+                    "apk_sha256",
+                    "release_notes",
+                )
+                for k in str_keys:
+                    if k in body and body[k] is not None:
+                        val = str(body[k]).strip()
+                        if k == "apk_sha256":
+                            val = val.lower()
+                        cur[k] = val
+                if "poll_interval_sec" in body and body["poll_interval_sec"] is not None:
+                    try:
+                        cur["poll_interval_sec"] = max(3, min(120, int(body["poll_interval_sec"])))
+                    except (TypeError, ValueError):
+                        pass
+                for ik in ("latest_version_code", "min_version_code"):
+                    if ik in body and body[ik] is not None:
+                        try:
+                            cur[ik] = max(1, int(body[ik]))
+                        except (TypeError, ValueError):
+                            pass
+                if "ambient_listener_recommended" in body:
+                    cur["ambient_listener_recommended"] = bool(body["ambient_listener_recommended"])
+                if "feature_flags" in body and isinstance(body["feature_flags"], dict):
+                    cur["feature_flags"] = {str(fk): bool(fv) for fk, fv in body["feature_flags"].items()}
+                cur["updated_at"] = now_utc
+                cur["updated_by"] = claims["sub"]
                 conn.execute(
                     """INSERT INTO remote_config (config_key, value_json, updated_at_utc, updated_by)
                        VALUES ('global', ?, ?, ?)

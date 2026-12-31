@@ -161,17 +161,41 @@
       <div id="panel-review-list" style="display:flex;flex-direction:column;gap:0.45rem"></div>
 
       <hr style="border-color:#14b8a6;width:100%"/>
-      <h3 style="margin:0;font-size:0.9rem;color:#5eead4">&#128225; Remote Devices &amp; Production Config Push (<span id="cms-dev-cnt">0</span> connected)</h3>
-      <p style="margin:0;font-size:0.74rem;color:#cbd5e1">Securely push stream link overrides, broadcast updates, and emergency cancellations to all remote Echo Alert app instances in real time via SSE.</p>
+      <h3 style="margin:0;font-size:0.9rem;color:#5eead4">&#128225; Central Command — Remote Config &amp; OTA Updates (<span id="cms-dev-cnt">0</span> connected)</h3>
+      <p style="margin:0;font-size:0.74rem;color:#cbd5e1">Push API/stream URL failover, broadcast banners, poll interval, and verified SHA-256 APK updates to all remote Echo Alert phones in real time via SSE.</p>
       <div style="background:#071525;border:1px solid #14b8a6;border-radius:8px;padding:0.55rem;display:flex;flex-direction:column;gap:0.45rem">
-        <label style="font-size:0.76rem">Remote Stream Base URL Override
-          <input id="rc-stream-base" placeholder="https://streams.inclusave.tt/live" />
+        <label style="font-size:0.76rem">API Base URL Redirect (optional — migrates remote apps to new host)
+          <input id="rc-api-base" placeholder="https://echo.cheknapp.com" />
         </label>
+        <label style="font-size:0.76rem">Remote Stream Base URL Override (video/TSL host)
+          <input id="rc-stream-base" placeholder="https://streams.inclusave.tt" />
+        </label>
+        <div style="display:flex;gap:0.4rem">
+          <label style="font-size:0.76rem;flex:1">Poll Interval (sec)
+            <input id="rc-poll-sec" type="number" min="3" max="120" value="8" />
+          </label>
+          <label style="font-size:0.76rem;flex:1">Latest App vCode
+            <input id="rc-ver-code" type="number" min="1" value="1" />
+          </label>
+          <label style="font-size:0.76rem;flex:1">Min Required vCode
+            <input id="rc-min-ver" type="number" min="1" value="1" />
+          </label>
+        </div>
         <label style="font-size:0.76rem">Remote Broadcast Message (Optional)
           <input id="rc-broadcast" placeholder="All TSL signer channels operating normally." />
         </label>
-        <div style="display:flex;gap:0.4rem">
+        <label style="font-size:0.76rem">APK Download URL (relative /v1/releases/latest.apk or full https://)
+          <input id="rc-apk-url" placeholder="/v1/releases/latest.apk" />
+        </label>
+        <label style="font-size:0.76rem">APK SHA-256 Checksum (64-char hex, verified before install)
+          <input id="rc-apk-sha256" placeholder="Auto-filled from local release APK or paste SHA-256" />
+        </label>
+        <label style="font-size:0.76rem">Release Notes (Optional)
+          <input id="rc-release-notes" placeholder="Fixes remote video streaming and adds Central Command failover." />
+        </label>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
           <button type="button" id="btn-push-remote-cfg" style="background:#0f766e;flex:1;font-size:0.78rem">Push Remote Config to Devices</button>
+          <button type="button" id="btn-autofill-apk" style="background:#1d4ed8;font-size:0.78rem">Auto-fill Local APK</button>
           <button type="button" id="btn-cancel-active-alert" style="background:#334155;font-size:0.78rem">Cancel Active Alert</button>
         </div>
         <div id="cms-devices-list" style="font-size:0.72rem;color:#94a3b8"></div>
@@ -584,13 +608,41 @@
         }
         if (cfgR.ok) {
           const cd = await cfgR.json();
-          const sb = document.getElementById("rc-stream-base");
-          const bc = document.getElementById("rc-broadcast");
-          if (sb && !sb.value) sb.value = cd.stream_base_url || "";
-          if (bc && !bc.value) bc.value = cd.emergency_broadcast_msg || "";
+          const setIfEmpty = (id, val) => {
+            const el = document.getElementById(id);
+            if (el && !el.value && val !== undefined && val !== null && String(val) !== "") el.value = String(val);
+          };
+          setIfEmpty("rc-api-base", cd.api_base_url || "");
+          setIfEmpty("rc-stream-base", cd.stream_base_url || "");
+          setIfEmpty("rc-broadcast", cd.emergency_broadcast_msg || "");
+          setIfEmpty("rc-apk-url", cd.apk_url || "");
+          setIfEmpty("rc-apk-sha256", cd.apk_sha256 || "");
+          setIfEmpty("rc-release-notes", cd.release_notes || "");
+          const pollEl = document.getElementById("rc-poll-sec");
+          if (pollEl && cd.poll_interval_sec) pollEl.value = String(cd.poll_interval_sec);
+          const vcEl = document.getElementById("rc-ver-code");
+          if (vcEl && cd.latest_version_code) vcEl.value = String(cd.latest_version_code);
+          const mvEl = document.getElementById("rc-min-ver");
+          if (mvEl && cd.min_version_code) mvEl.value = String(cd.min_version_code);
         }
       } catch {}
     }
+
+    document.getElementById("btn-autofill-apk")?.addEventListener("click", async () => {
+      try {
+        const r = await fetch(api("/v1/releases/info"));
+        const d = await r.json();
+        if (!r.ok || !d.available) {
+          document.getElementById("hud-status").textContent = "No APK found at backend/releases/echo-alert-latest.apk yet.";
+          return;
+        }
+        document.getElementById("rc-apk-url").value = d.apk_url || "/v1/releases/latest.apk";
+        document.getElementById("rc-apk-sha256").value = d.sha256 || "";
+        document.getElementById("hud-status").textContent = `Loaded local APK (${Math.round((d.size_bytes || 0) / 1024)} KB, SHA-256 verified).`;
+      } catch {
+        document.getElementById("hud-status").textContent = "Could not query /v1/releases/info.";
+      }
+    });
 
     document.getElementById("btn-push-remote-cfg")?.addEventListener("click", async () => {
       const tok = await ensureTok();
@@ -598,12 +650,19 @@
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}`, "X-Echo-Mode": "SIMULATED" },
         body: JSON.stringify({
+          api_base_url: document.getElementById("rc-api-base").value.trim(),
           stream_base_url: document.getElementById("rc-stream-base").value.trim(),
-          emergency_broadcast_msg: document.getElementById("rc-broadcast").value.trim()
+          poll_interval_sec: parseInt(document.getElementById("rc-poll-sec").value || "8", 10),
+          emergency_broadcast_msg: document.getElementById("rc-broadcast").value.trim(),
+          latest_version_code: parseInt(document.getElementById("rc-ver-code").value || "1", 10),
+          min_version_code: parseInt(document.getElementById("rc-min-ver").value || "1", 10),
+          apk_url: document.getElementById("rc-apk-url").value.trim(),
+          apk_sha256: document.getElementById("rc-apk-sha256").value.trim(),
+          release_notes: document.getElementById("rc-release-notes").value.trim()
         })
       });
       const d = await r.json();
-      document.getElementById("hud-status").textContent = r.ok ? `Remote config pushed to ${d.pushed_clients || 0} live SSE client(s)!` : (d.detail || "Push failed");
+      document.getElementById("hud-status").textContent = r.ok ? `Central Command config pushed to ${d.pushed_clients || 0} live SSE client(s)!` : (d.detail || "Push failed");
       loadRemoteDevicesAndConfig();
     });
 

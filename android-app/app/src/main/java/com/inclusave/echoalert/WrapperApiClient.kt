@@ -8,9 +8,17 @@ import java.net.URL
 import java.net.URLEncoder
 
 data class RemoteConfigPayload(
+    val apiBaseUrl: String = "",
     val streamBaseUrl: String = "",
+    val tslStreamOverride: String = "",
     val pollIntervalSec: Int = 8,
     val emergencyBroadcastMsg: String = "",
+    val ambientListenerRecommended: Boolean = true,
+    val latestVersionCode: Int = 1,
+    val minVersionCode: Int = 1,
+    val apkUrl: String = "",
+    val apkSha256: String = "",
+    val releaseNotes: String = "",
     val updatedAt: String = ""
 )
 
@@ -48,6 +56,64 @@ object WrapperApiClient {
         if (activeDeviceToken.isNotBlank()) conn.setRequestProperty("Authorization", "Bearer $activeDeviceToken")
     }
 
+    fun parseRemoteConfig(rc: JSONObject?): RemoteConfigPayload {
+        if (rc == null) return RemoteConfigPayload()
+        return RemoteConfigPayload(
+            apiBaseUrl = rc.optString("api_base_url", "").trim(),
+            streamBaseUrl = rc.optString("stream_base_url", "").trim(),
+            tslStreamOverride = rc.optString("tsl_stream_override", "").trim(),
+            pollIntervalSec = rc.optInt("poll_interval_sec", 8).coerceIn(3, 120),
+            emergencyBroadcastMsg = rc.optString("emergency_broadcast_msg", "").trim(),
+            ambientListenerRecommended = rc.optBoolean("ambient_listener_recommended", true),
+            latestVersionCode = rc.optInt("latest_version_code", 1).coerceAtLeast(1),
+            minVersionCode = rc.optInt("min_version_code", 1).coerceAtLeast(1),
+            apkUrl = rc.optString("apk_url", "").trim(),
+            apkSha256 = rc.optString("apk_sha256", "").trim().lowercase(),
+            releaseNotes = rc.optString("release_notes", "").trim(),
+            updatedAt = rc.optString("updated_at", "").trim()
+        )
+    }
+
+    fun fetchRemoteConfig(baseUrl: String): RemoteConfigPayload? {
+        val cleanBase = baseUrl.trimEnd('/')
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL("$cleanBase/v1/config/remote").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 4500
+                readTimeout = 4500
+                applySecureHeaders(this)
+            }
+            if (conn.responseCode !in 200..299) return null
+            val txt = conn.inputStream.bufferedReader().use { it.readText() }
+            parseRemoteConfig(JSONObject(txt))
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    /** Fetch failover Central Command JSON from a static HTTPS bootstrap beacon URL. */
+    fun fetchBootstrapBeacon(beaconUrl: String): RemoteConfigPayload? {
+        val clean = beaconUrl.trim()
+        if (!clean.startsWith("http://") && !clean.startsWith("https://")) return null
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(clean).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 4500
+                readTimeout = 4500
+                setRequestProperty("Cache-Control", "no-cache")
+            }
+            if (conn.responseCode !in 200..299) return null
+            val txt = conn.inputStream.bufferedReader().use { it.readText() }
+            parseRemoteConfig(JSONObject(txt))
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
     fun registerDevice(
         baseUrl: String,
         deviceId: String,
@@ -81,13 +147,7 @@ object WrapperApiClient {
             if (conn.responseCode !in 200..299) return null
             val resp = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val tok = resp.optString("token", "")
-            val rc = resp.optJSONObject("remote_config")
-            val cfg = RemoteConfigPayload(
-                streamBaseUrl = rc?.optString("stream_base_url", "") ?: "",
-                pollIntervalSec = rc?.optInt("poll_interval_sec", 8) ?: 8,
-                emergencyBroadcastMsg = rc?.optString("emergency_broadcast_msg", "") ?: "",
-                updatedAt = rc?.optString("updated_at", "") ?: ""
-            )
+            val cfg = parseRemoteConfig(resp.optJSONObject("remote_config"))
             val assignedId = resp.optString("device_id", deviceId).ifBlank { deviceId }
             activeDeviceId = assignedId
             activeDeviceToken = tok

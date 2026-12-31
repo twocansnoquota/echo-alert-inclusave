@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Inclusave Standalone XML Language Pack Template
+  1. Translate the text inside each <string name="...">...</string> tag.
+  2. Keep %1$s placeholders intact (auto-filled with active Sign Language or Emergency Number).
+  3. Either place into android-app/app/src/main/res/values-<locale>/strings.xml
+     OR host over HTTPS and load at runtime in Settings -> Territory, Flag & Language Pack.
+-->
+<resources>
+    <string name="app_name">Inclusave</string>
+    <string name="app_tagline">Dual-Feed Sign Language News, Learning &amp; Emergency Access</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_learn">Learn</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_menu">Menu</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_sos">SOS</string>
+
+    <string name="player_subject_feed">Subject Feed</string>
+    <string name="player_interpreter_feed">%1$s Interpreter</string>
+    <string name="player_paused_resync">PAUSED • TAP TO RESYNC</string>
+    <string name="player_captions_synced">%1$s &amp; Captions synchronized</string>
+    <string name="menu_playback_speed">Playback speed</string>
+    <string name="menu_split_layout">Split layout</string>
+    <string name="menu_layout_auto">Auto</string>
+    <string name="menu_layout_stacked">Top / Bottom</string>
+    <string name="menu_layout_side_by_side">Side-by-Side</string>
+    <string name="menu_swap_panes">Swap panes</string>
+    <string name="menu_captions">Captions</string>
+    <string name="menu_show_captions">Show captions</string>
+    <string name="menu_caption_track">Track</string>
+    <string name="menu_caption_size">Text size</string>
+    <string name="menu_caption_amber">High-contrast amber</string>
+    <string name="menu_caption_gloss">Show sign gloss</string>
+    <string name="menu_sync_offset">Sign sync offset</string>
+    <string name="menu_clarity_upres">Clarity (Upres)</string>
+    <string name="menu_cinema_mode">Cinema mode</string>
+
+    <string name="comments_tab">Comments</string>
+    <string name="details_tab">Details</string>
+    <string name="transcript_tab">Transcript</string>
+    <string name="comments_header">DHH Video &amp; Emoji Replies</string>
+    <string name="comments_record_cta">Record %1$s Video Comment</string>
+    <string name="comments_record_sub">Sign directly with front camera · Primary DHH reply</string>
+    <string name="comments_recording">Recording %1$s Video Reply...</string>
+    <string name="comments_ready">Sign Video Reply Ready</string>
+    <string name="comments_placeholder">Add caption, text, or emoji...</string>
+    <string name="comments_post">Post</string>
+
+    <string name="alert_active_emergency">ACTIVE EMERGENCY</string>
+    <string name="alert_ambient_listener">Ambient Sound Listener</string>
+    <string name="alert_relay_cta">Text %1$s Emergency Relay</string>
+    <string name="alert_verified_badge">VERIFIED CAP 1.2 ALERT</string>
+
+    <string name="learn_title">Inclusave Learn</string>
+    <string name="learn_study">Study</string>
+    <string name="learn_campaigns">Campaigns</string>
+    <string name="campaign_build_together">Build %1$s Together</string>
+    <string name="campaign_community_vote">Community Vote</string>
+
+    <string name="i18n_section_title">Territory, Flag &amp; Language Pack</string>
+    <string name="i18n_section_desc">Adapt Inclusave for any country, flag, spoken language, and Sign Language paradigm.</string>
+    <string name="i18n_active_territory">Active Territory</string>
+    <string name="i18n_sign_language">Sign Language</string>
+    <string name="i18n_emergency_relay">Emergency Relay</string>
+    <string name="i18n_language_pack">XML Language Pack</string>
+    <string name="i18n_import_xml_url">Load XML Pack from URL</string>
+    <string name="i18n_export_xml">Export XML Template</string>
+    <string name="i18n_reset_default">Reset to Bundled Pack</string>
+</resources>

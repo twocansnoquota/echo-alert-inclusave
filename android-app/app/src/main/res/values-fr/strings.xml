@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inclusave Open-Source XML Language Pack — Français (fr) -->
+<resources>
+    <string name="app_name">Inclusave</string>
+    <string name="app_tagline">Actualités en Langue des Signes, Apprentissage et Alertes d’Urgence</string>
+    <string name="nav_home">Accueil</string>
+    <string name="nav_alerts">Alertes</string>
+    <string name="nav_learn">Apprendre</string>
+    <string name="nav_saved">Enregistrés</string>
+    <string name="nav_menu">Menu</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="nav_sos">SOS</string>
+
+    <string name="player_subject_feed">Vidéo Principale</string>
+    <string name="player_interpreter_feed">Interprète %1$s</string>
+    <string name="player_paused_resync">EN PAUSE • APPUYER POUR RESYNCHRONISER</string>
+    <string name="player_captions_synced">%1$s et sous-titres synchronisés</string>
+    <string name="menu_playback_speed">Vitesse de lecture</string>
+    <string name="menu_split_layout">Disposition</string>
+    <string name="menu_layout_auto">Automatique</string>
+    <string name="menu_layout_stacked">Haut / Bas</string>
+    <string name="menu_layout_side_by_side">Côte à côte</string>
+    <string name="menu_swap_panes">Inverser les volets</string>
+    <string name="menu_captions">Sous-titres</string>
+    <string name="menu_show_captions">Afficher sous-titres</string>
+    <string name="menu_caption_track">Piste</string>
+    <string name="menu_caption_size">Taille du texte</string>
+    <string name="menu_caption_amber">Ambre haut contraste</string>
+    <string name="menu_caption_gloss">Afficher la glose</string>
+    <string name="menu_sync_offset">Décalage synchro</string>
+    <string name="menu_clarity_upres">Clarté (HD+)</string>
+    <string name="menu_cinema_mode">Mode cinéma</string>
+
+    <string name="comments_tab">Commentaires</string>
+    <string name="details_tab">Détails</string>
+    <string name="transcript_tab">Transcription</string>
+    <string name="comments_header">Réponses Vidéo &amp; Emojis</string>
+    <string name="comments_record_cta">Enregistrer une Réponse %1$s</string>
+    <string name="comments_record_sub">Signez avec la caméra frontale · Réponse principale</string>
+    <string name="comments_recording">Enregistrement %1$s en cours...</string>
+    <string name="comments_ready">Vidéo en signes prête</string>
+    <string name="comments_placeholder">Ajouter une légende ou un emoji...</string>
+    <string name="comments_post">Publier</string>
+
+    <string name="alert_active_emergency">URGENCE ACTIVE</string>
+    <string name="alert_ambient_listener">Écoute Sonore Ambiante</string>
+    <string name="alert_relay_cta">Relais SMS Urgence %1$s</string>
+    <string name="alert_verified_badge">ALERTE CAP 1.2 VÉRIFIÉE</string>
+
+    <string name="learn_title">Inclusave Apprendre</string>
+    <string name="learn_study">Étude</string>
+    <string name="learn_campaigns">Campagnes</string>
+    <string name="campaign_build_together">Construire %1$s Ensemble</string>
+    <string name="campaign_community_vote">Vote Communautaire</string>
+
+    <string name="i18n_section_title">Territoire, Drapeau et Pack de Langue</string>
+    <string name="i18n_section_desc">Adaptez Inclusave à tout pays, drapeau, langue parlée et langue des signes.</string>
+    <string name="i18n_active_territory">Territoire Actif</string>
+    <string name="i18n_sign_language">Langue des Signes</string>
+    <string name="i18n_emergency_relay">Numéro d’Urgence</string>
+    <string name="i18n_language_pack">Pack XML de Langue</string>
+    <string name="i18n_import_xml_url">Charger un Pack XML (URL)</string>
+    <string name="i18n_export_xml">Exporter le Modèle XML</string>
+    <string name="i18n_reset_default">Réinitialiser le Pack</string>
+</resources>

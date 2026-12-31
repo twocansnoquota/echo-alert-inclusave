@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inclusave Open-Source XML Language Pack — Español (es) -->
+<resources>
+    <string name="app_name">Inclusave</string>
+    <string name="app_tagline">Noticias en Lengua de Señas, Aprendizaje y Alertas de Emergencia</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_alerts">Alertas</string>
+    <string name="nav_learn">Aprender</string>
+    <string name="nav_saved">Guardados</string>
+    <string name="nav_menu">Menú</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="nav_sos">SOS</string>
+
+    <string name="player_subject_feed">Video Principal</string>
+    <string name="player_interpreter_feed">Intérprete %1$s</string>
+    <string name="player_paused_resync">PAUSADO • TOCA PARA RESINCRONIZAR</string>
+    <string name="player_captions_synced">%1$s y subtítulos sincronizados</string>
+    <string name="menu_playback_speed">Velocidad</string>
+    <string name="menu_split_layout">Diseño dividido</string>
+    <string name="menu_layout_auto">Automático</string>
+    <string name="menu_layout_stacked">Arriba / Abajo</string>
+    <string name="menu_layout_side_by_side">Lado a lado</string>
+    <string name="menu_swap_panes">Intercambiar paneles</string>
+    <string name="menu_captions">Subtítulos</string>
+    <string name="menu_show_captions">Mostrar subtítulos</string>
+    <string name="menu_caption_track">Pista</string>
+    <string name="menu_caption_size">Tamaño de texto</string>
+    <string name="menu_caption_amber">Ámbar alto contraste</string>
+    <string name="menu_caption_gloss">Mostrar glosa de señas</string>
+    <string name="menu_sync_offset">Desfase de señas</string>
+    <string name="menu_clarity_upres">Claridad (HD+)</string>
+    <string name="menu_cinema_mode">Modo cine</string>
+
+    <string name="comments_tab">Comentarios</string>
+    <string name="details_tab">Detalles</string>
+    <string name="transcript_tab">Transcripción</string>
+    <string name="comments_header">Respuestas en Video y Emojis</string>
+    <string name="comments_record_cta">Grabar Comentario en %1$s</string>
+    <string name="comments_record_sub">Graba en lengua de señas con cámara frontal</string>
+    <string name="comments_recording">Grabando respuesta en %1$s...</string>
+    <string name="comments_ready">Video en señas listo</string>
+    <string name="comments_placeholder">Añade texto, subtítulo o emoji...</string>
+    <string name="comments_post">Publicar</string>
+
+    <string name="alert_active_emergency">EMERGENCIA ACTIVA</string>
+    <string name="alert_ambient_listener">Detector de Sonido Ambiental</string>
+    <string name="alert_relay_cta">Mensaje de Emergencia %1$s</string>
+    <string name="alert_verified_badge">ALERTA CAP 1.2 VERIFICADA</string>
+
+    <string name="learn_title">Inclusave Aprender</string>
+    <string name="learn_study">Estudio</string>
+    <string name="learn_campaigns">Campañas</string>
+    <string name="campaign_build_together">Construir %1$s Juntos</string>
+    <string name="campaign_community_vote">Voto Comunitario</string>
+
+    <string name="i18n_section_title">Territorio, Bandera y Paquete de Idioma</string>
+    <string name="i18n_section_desc">Adapta Inclusave a cualquier país, bandera, idioma y lengua de señas.</string>
+    <string name="i18n_active_territory">Territorio Activo</string>
+    <string name="i18n_sign_language">Lengua de Señas</string>
+    <string name="i18n_emergency_relay">Número de Emergencia</string>
+    <string name="i18n_language_pack">Paquete XML de Idioma</string>
+    <string name="i18n_import_xml_url">Cargar Paquete XML desde URL</string>
+    <string name="i18n_export_xml">Exportar Plantilla XML</string>
+    <string name="i18n_reset_default">Restaurar Paquete Base</string>
+</resources>

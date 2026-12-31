@@ -117,9 +117,19 @@ class EchoPrefs private constructor(context: Context) {
     var serverUrl: String
         get() {
             val raw = sp.getString("serverUrl", DEFAULT_SERVER) ?: DEFAULT_SERVER
-            return if (raw.contains("tunnel.cheknapp.com") || raw.endsWith(":8120")) DEFAULT_SERVER else raw
+            return raw.trim().ifBlank { DEFAULT_SERVER }
         }
-        set(value) { sp.edit().putString("serverUrl", value).apply() }
+        set(value) { sp.edit().putString("serverUrl", value.trim()).apply() }
+
+    /** Optional static HTTPS JSON beacon URL (e.g. Cloudflare Pages / GitHub Raw) for automatic failover if serverUrl is unreachable. */
+    var bootstrapBeaconUrl: String
+        get() = (sp.getString("bootstrapBeaconUrl", DEFAULT_BOOTSTRAP_BEACON) ?: DEFAULT_BOOTSTRAP_BEACON).trim()
+        set(value) { sp.edit().putString("bootstrapBeaconUrl", value.trim()).apply() }
+
+    /** Persisted remote_config stream_base_url override pushed by Central Command. */
+    var streamBaseUrlOverride: String
+        get() = (sp.getString("streamBaseUrlOverride", "") ?: "").trim()
+        set(value) { sp.edit().putString("streamBaseUrlOverride", value.trim()).apply() }
 
     var enableYamNet: Boolean
         get() = sp.getBoolean("enableYamNet", false)
@@ -182,6 +192,7 @@ class EchoPrefs private constructor(context: Context) {
 
     companion object {
         const val DEFAULT_SERVER = "http://192.168.100.143:8121"
+        const val DEFAULT_BOOTSTRAP_BEACON = ""
 
         @Volatile
         private var instance: EchoPrefs? = null

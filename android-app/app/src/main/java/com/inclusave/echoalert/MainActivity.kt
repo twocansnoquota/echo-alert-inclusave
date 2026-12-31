@@ -91,6 +91,8 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * textScale)) {
                 val scope = rememberCoroutineScope()
                 var serverUrl by remember { mutableStateOf(EchoPrefs.get(this@MainActivity).serverUrl) }
+                var bootstrapBeaconUrl by remember { mutableStateOf(EchoPrefs.get(this@MainActivity).bootstrapBeaconUrl) }
+                var savedStreamOverride by remember { mutableStateOf(EchoPrefs.get(this@MainActivity).streamBaseUrlOverride) }
                 var selectedCategory by remember { mutableStateOf("Latest") }
                 var selectedTab by remember { mutableStateOf("Home") }
                 var currentRoute by remember { mutableStateOf("Main") }
@@ -103,7 +105,14 @@ class MainActivity : ComponentActivity() {
                 var emergencyActive by remember { mutableStateOf(false) }
                 var showAmbientListener by remember { mutableStateOf(false) }
                 var showCategoriesDialog by remember { mutableStateOf(false) }
-                var remoteConfig by remember { mutableStateOf(RemoteConfigPayload()) }
+                var remoteConfig by remember { mutableStateOf(RemoteConfigPayload(streamBaseUrl = savedStreamOverride)) }
+                var dismissedBroadcastMsg by remember { mutableStateOf<String?>(null) }
+                var updateStatusMsg by remember { mutableStateOf<String?>(null) }
+                var isDownloadingUpdate by remember { mutableStateOf(false) }
+                val currentVersionCode = remember { AppUpdater.currentVersionCode(this@MainActivity) }
+                val effectiveStreamBaseUrl = remoteConfig.streamBaseUrl
+                    .ifBlank { savedStreamOverride }
+                    .ifBlank { serverUrl }
                 val micPermissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
                 ) { granted ->
@@ -238,7 +247,7 @@ class MainActivity : ComponentActivity() {
                 val netOnline = rememberNetworkOnline()
                 LaunchedEffect(netOnline) { simulateOffline = !netOnline }
                 LaunchedEffect(Unit) { EchoNotify.ensureChannels(context) }
-                LaunchedEffect(signCode, captionsEnabled, hapticsEnabled, signZoomMode, autoplayMainVideo, pipInlayMode, signerCaptionMode, serverUrl, fullLandscapeNav, navLabels, textScale) {
+                LaunchedEffect(signCode, captionsEnabled, hapticsEnabled, signZoomMode, autoplayMainVideo, pipInlayMode, signerCaptionMode, serverUrl, bootstrapBeaconUrl, fullLandscapeNav, navLabels, textScale) {
                     val savedPrefs = EchoPrefs.get(context)
                     savedPrefs.signCode = signCode
                     savedPrefs.captionsEnabled = captionsEnabled
@@ -248,6 +257,7 @@ class MainActivity : ComponentActivity() {
                     savedPrefs.pipInlayMode = pipInlayMode
                     savedPrefs.signerCaptionMode = signerCaptionMode
                     savedPrefs.serverUrl = serverUrl
+                    savedPrefs.bootstrapBeaconUrl = bootstrapBeaconUrl
                     savedPrefs.fullLandscapeNav = fullLandscapeNav
                     savedPrefs.navLabels = navLabels
                     savedPrefs.textScale = textScale
@@ -291,25 +301,87 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                fun applyRemoteConfig(cfg: RemoteConfigPayload) {
+                    remoteConfig = cfg
+                    savedStreamOverride = cfg.streamBaseUrl
+                    EchoPrefs.get(context).streamBaseUrlOverride = cfg.streamBaseUrl
+                    val redirectedApi = cfg.apiBaseUrl.trim().trimEnd('/')
+                    if ((redirectedApi.startsWith("https://") || redirectedApi.startsWith("http://")) &&
+                        redirectedApi != serverUrl.trim().trimEnd('/')
+                    ) {
+                        serverUrl = redirectedApi
+                        EchoPrefs.get(context).serverUrl = redirectedApi
+                    }
+                }
+
+                fun triggerInAppUpdate() {
+                    if (isDownloadingUpdate) return
+                    val apkUrl = remoteConfig.apkUrl
+                    if (apkUrl.isBlank()) return
+                    isDownloadingUpdate = true
+                    updateStatusMsg = "Downloading Central Command update (0%)..."
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            AppUpdater.downloadAndVerify(
+                                ctx = context,
+                                apkUrl = apkUrl,
+                                serverUrl = serverUrl,
+                                expectedSha256 = remoteConfig.apkSha256,
+                                onProgress = { pct ->
+                                    updateStatusMsg = "Downloading Central Command update ($pct%)..."
+                                }
+                            )
+                        }
+                        isDownloadingUpdate = false
+                        when (result) {
+                            is ApkUpdateResult.Ready -> {
+                                val installNote = AppUpdater.installApk(context, result.apkFile)
+                                updateStatusMsg = installNote ?: "Update verified (SHA-256 OK). Follow Android prompt to install."
+                            }
+                            is ApkUpdateResult.Failed -> {
+                                updateStatusMsg = "Update failed: ${result.reason}"
+                            }
+                        }
+                    }
+                }
+
                 // Secure remote device registration + persistent SSE real-time push stream from CMS
-                LaunchedEffect(serverUrl, simulateOffline) {
+                LaunchedEffect(serverUrl, bootstrapBeaconUrl, simulateOffline) {
                     if (simulateOffline) return@LaunchedEffect
                     val prefs = EchoPrefs.get(context)
                     WrapperApiClient.activeDeviceId = prefs.deviceId
                     WrapperApiClient.activeDeviceToken = prefs.deviceToken
                     val reg = withContext(Dispatchers.IO) {
-                        WrapperApiClient.registerDevice(serverUrl, prefs.deviceId)
+                        WrapperApiClient.registerDevice(serverUrl, prefs.deviceId, appVersion = "1.0.0-v$currentVersionCode")
                     }
                     if (reg != null) {
                         prefs.deviceToken = reg.token
-                        remoteConfig = reg.remoteConfig
+                        applyRemoteConfig(reg.remoteConfig)
+                    } else if (bootstrapBeaconUrl.isNotBlank()) {
+                        val beaconCfg = withContext(Dispatchers.IO) {
+                            WrapperApiClient.fetchBootstrapBeacon(bootstrapBeaconUrl)
+                        }
+                        if (beaconCfg != null) {
+                            applyRemoteConfig(beaconCfg)
+                        }
                     }
                     var backoffMs = 2000L
                     while (isActive && !simulateOffline) {
                         withContext(Dispatchers.IO) {
                             WrapperApiClient.listenEventStream(
                                 baseUrl = serverUrl,
-                                onEvent = { evt, _ ->
+                                onEvent = { evt, payload ->
+                                    if (evt == "config_updated") {
+                                        val inlineRc = payload.optJSONObject("remote_config")
+                                        val nextCfg = if (inlineRc != null) {
+                                            WrapperApiClient.parseRemoteConfig(inlineRc)
+                                        } else {
+                                            WrapperApiClient.fetchRemoteConfig(serverUrl)
+                                        }
+                                        if (nextCfg != null) {
+                                            applyRemoteConfig(nextCfg)
+                                        }
+                                    }
                                     if (evt in listOf("alert_published", "alert_cancelled", "config_updated", "story_published", "conditions_updated")) {
                                         val res = WrapperApiClient.fetchHome(serverUrl, selectedCategory)
                                         if (res != null) {
@@ -345,13 +417,16 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Resilient polling fallback when online (also caches latest feed offline and posts DHH condition notifications)
-                LaunchedEffect(serverUrl, simulateOffline, selectedCategory) {
+                // Resilient polling fallback when online (respects Central Command pollIntervalSec + bootstrap beacon failover)
+                LaunchedEffect(serverUrl, bootstrapBeaconUrl, simulateOffline, selectedCategory, remoteConfig.pollIntervalSec) {
+                    var consecutiveFailures = 0
                     while (true) {
-                        delay(8000)
+                        val intervalMs = (remoteConfig.pollIntervalSec.coerceIn(3, 120) * 1000L)
+                        delay(intervalMs)
                         if (!simulateOffline) {
                             val res = withContext(Dispatchers.IO) { WrapperApiClient.fetchHome(serverUrl, selectedCategory) }
                             if (res != null) {
+                                consecutiveFailures = 0
                                 if (res.rawJson.isNotBlank()) EchoPrefs.get(context).cachedHomeJson = res.rawJson
                                 stories = res.stories
                                 leadStories = res.leadStories
@@ -377,6 +452,17 @@ class MainActivity : ComponentActivity() {
                                     locallyMinimizedAlertId = null
                                     previewActionId = null
                                     bottomNavRevealed = false
+                                }
+                            } else {
+                                consecutiveFailures++
+                                if (consecutiveFailures >= 2 && bootstrapBeaconUrl.isNotBlank()) {
+                                    val beaconCfg = withContext(Dispatchers.IO) {
+                                        WrapperApiClient.fetchBootstrapBeacon(bootstrapBeaconUrl)
+                                    }
+                                    if (beaconCfg != null) {
+                                        applyRemoteConfig(beaconCfg)
+                                        consecutiveFailures = 0
+                                    }
                                 }
                             }
                         }
@@ -453,6 +539,63 @@ class MainActivity : ComponentActivity() {
                         if (!overridesDefaultChrome && !hideForAlerts) {
                         Column(Modifier.statusBarsPadding()) {
                             if (!isLandscape) SimulationModeBanner()
+                            if (remoteConfig.emergencyBroadcastMsg.isNotBlank() && dismissedBroadcastMsg != remoteConfig.emergencyBroadcastMsg) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(Color(0xFF0F766E))
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = remoteConfig.emergencyBroadcastMsg,
+                                        color = Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = "✕",
+                                        color = Color(0xFFCCFBF1),
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .clickable { dismissedBroadcastMsg = remoteConfig.emergencyBroadcastMsg }
+                                            .padding(start = 10.dp)
+                                    )
+                                }
+                            }
+                            if (remoteConfig.latestVersionCode > currentVersionCode && remoteConfig.apkUrl.isNotBlank()) {
+                                val isMandatory = remoteConfig.minVersionCode > currentVersionCode
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(if (isMandatory) Color(0xFF991B1B) else Color(0xFF1E3A8A))
+                                        .clickable(enabled = !isDownloadingUpdate) { triggerInAppUpdate() }
+                                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = updateStatusMsg ?: (
+                                            if (isMandatory) "Required update v${remoteConfig.latestVersionCode} — tap to install"
+                                            else "App update v${remoteConfig.latestVersionCode} ready — tap to install"
+                                        ),
+                                        color = Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = if (isDownloadingUpdate) "..." else "Update ›",
+                                        color = Color(0xFFFDE047),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                }
+                            }
                             val showMasthead = !isLandscape || compactHeaderMode || headerDrawerVisible
                             AnimatedVisibility(visible = showMasthead) {
                                 RegionalNewsMasthead(
@@ -684,7 +827,7 @@ class MainActivity : ComponentActivity() {
                                     item {
                                         DualFeedStoryReader(
                                             story = st,
-                                            serverUrl = serverUrl,
+                                            serverUrl = effectiveStreamBaseUrl,
                                             isSaved = savedIds.contains(st.id),
                                             initialCaptionsEnabled = captionsEnabled,
                                             tslUnavailable = simulateTslUnavailable,
@@ -705,7 +848,7 @@ class MainActivity : ComponentActivity() {
                             currentRoute == "AlertsHub" -> {
                                 AlertsHubScreen(
                                     notice = notice,
-                                    serverUrl = serverUrl,
+                                    serverUrl = effectiveStreamBaseUrl,
                                     onOpenP2Study = { st ->
                                         activeStory = st
                                         p2ReturnRoute = "AlertsHub"
@@ -724,7 +867,7 @@ class MainActivity : ComponentActivity() {
                                 val st = activeStory ?: leadStories.firstOrNull() ?: DemoSeedData.defaultLeadStories.first()
                                 P2StudyScreen(
                                     story = st,
-                                    serverUrl = serverUrl,
+                                    serverUrl = effectiveStreamBaseUrl,
                                     hasActiveAlert = emergencyActive && notice?.verified == true,
                                     savedLearningKeys = savedLearningKeys,
                                     onToggleSaveSegment = { k ->
@@ -799,12 +942,22 @@ class MainActivity : ComponentActivity() {
                                     compactHeaderMode = compactHeaderMode, onCompactHeader = { compactHeaderMode = it; headerDrawerVisible = true; if (!it) headerInteractionTick++ },
                                     defaultRightSection = defaultRightSection, onDefaultRightSection = { defaultRightSection = it; expandedRightSection = it },
                                     online = !simulateOffline,
-                                    serverUrl = serverUrl, onServerUrl = { serverUrl = it },
+                                    serverUrl = effectiveStreamBaseUrl, onServerUrl = { serverUrl = it },
+                                    bootstrapBeaconUrl = bootstrapBeaconUrl, onBootstrapBeaconUrl = { bootstrapBeaconUrl = it },
+                                    effectiveStreamBaseUrl = effectiveStreamBaseUrl,
+                                    remoteConfig = remoteConfig,
+                                    updateStatusText = updateStatusMsg,
+                                    onInstallUpdate = { triggerInAppUpdate() },
                                     onSync = {
                                                                             if (simulateOffline) {
                                                                                 currentRoute = "Main"
                                                                             } else {
                                                                                 scope.launch {
+                                                                                    val rc = withContext(Dispatchers.IO) {
+                                                                                        WrapperApiClient.fetchRemoteConfig(serverUrl)
+                                                                                            ?: if (bootstrapBeaconUrl.isNotBlank()) WrapperApiClient.fetchBootstrapBeacon(bootstrapBeaconUrl) else null
+                                                                                    }
+                                                                                    if (rc != null) applyRemoteConfig(rc)
                                                                                     val res = withContext(Dispatchers.IO) { WrapperApiClient.fetchHome(serverUrl, selectedCategory) }
                                                                                     if (res != null) {
                                                                                         stories = res.stories
@@ -839,7 +992,7 @@ class MainActivity : ComponentActivity() {
                             selectedTab == "Alerts" -> {
                                 AlertsHubScreen(
                                     notice = if (emergencyActive) notice else null,
-                                    serverUrl = serverUrl,
+                                    serverUrl = effectiveStreamBaseUrl,
                                     onOpenP2Study = { st ->
                                         activeStory = st
                                         p2ReturnRoute = "Main"
@@ -858,7 +1011,7 @@ class MainActivity : ComponentActivity() {
                                             InclusafeAlertDropdownPanel(
                                                 notice = notice!!,
                                                 panelSpec = alertPanelSpec,
-                                                serverUrl = serverUrl,
+                                                serverUrl = effectiveStreamBaseUrl,
                                                 tslUnavailable = simulateTslUnavailable,
                                                 previewActionId = previewActionId,
                                                 panelActionId = panelActionId,
@@ -918,7 +1071,7 @@ class MainActivity : ComponentActivity() {
                                                 InclusafeAlertDropdownPanel(
                                                     notice = notice!!,
                                                     panelSpec = alertPanelSpec,
-                                                    serverUrl = serverUrl,
+                                                    serverUrl = effectiveStreamBaseUrl,
                                                     tslUnavailable = simulateTslUnavailable,
                                                     previewActionId = previewActionId,
                                                     panelActionId = panelActionId,
@@ -1009,7 +1162,7 @@ class MainActivity : ComponentActivity() {
                                                             activeIndex = heroIdxForCard,
                                                             tslUnavailable = simulateTslUnavailable,
                                                             signZoomMode = signZoomMode,
-                                                            serverUrl = serverUrl,
+                                                            serverUrl = effectiveStreamBaseUrl,
                                                             isPlayingVideo = (activeLead != null && playingStoryId == activeLead.id),
                                                             isPausedVideo = (activeLead != null && pausedStoryId == activeLead.id),
                                                             slidUpCompact = false,
@@ -1155,7 +1308,7 @@ class MainActivity : ComponentActivity() {
                                                                         focusDimmed = focusDimmed,
                                                                         isLandscape = true,
                                                                         isSideBySidePlaying = sideBySideStoryId == st.id,
-                                                                        serverUrl = serverUrl,
+                                                                        serverUrl = effectiveStreamBaseUrl,
                                                                         pipInlayMode = pipInlayMode,
                                                                         modifier = Modifier.fillMaxWidth().alpha(if (focusDimmed) 0.28f else 1f),
                                                                         onToggleSideBySide = {
@@ -1429,7 +1582,7 @@ class MainActivity : ComponentActivity() {
                                                     activeIndex = leadIdx,
                                                     tslUnavailable = simulateTslUnavailable || signCode == "NONE",
                                                     signZoomMode = signZoomMode,
-                                                    serverUrl = serverUrl,
+                                                    serverUrl = effectiveStreamBaseUrl,
                                                     isPlayingVideo = (activeLead != null && playingStoryId == activeLead.id),
                                                     isPausedVideo = (activeLead != null && pausedStoryId == activeLead.id),
                                                     slidUpCompact = false,
