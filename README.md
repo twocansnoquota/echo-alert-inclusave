@@ -5,7 +5,7 @@
 **Version:** `2.0.0-cinematic`  
 **Code License:** [Apache License 2.0](LICENSE)  
 **Documentation License:** [CC BY 4.0](LICENSE-DOCS)  
-**YouTube Demo Video (≤ 3 min):** https://youtu.be/l0D6NVFuwDA
+**YouTube Demo Video (≤ 3 min):** https://youtu.be/45bKPSt5YfA
 
 ---
 
