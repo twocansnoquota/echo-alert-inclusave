@@ -1,6 +1,6 @@
 # Third-Party Dependencies, Models & Licenses
 
-All newly developed source code in **Echo Alert × Inclusave** is licensed under **Apache License 2.0** (`LICENSE`), and all documentation is licensed under **CC BY 4.0** (`LICENSE-DOCS`). Below are all third-party open-source libraries, AI models, and standards used or supported by the platform.
+All newly developed source code in **Inclusave** is licensed under **Apache License 2.0** (`LICENSE`), and all documentation is licensed under **CC BY 4.0** (`LICENSE-DOCS`). Below are all third-party open-source libraries, AI models, and standards used or supported by the platform.
 
 | Name & Source | Version / Release | Licence | Use / Redistribution Restrictions | Required Attribution |
 |---|---|---|---|---|

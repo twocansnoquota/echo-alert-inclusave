@@ -1,4 +1,4 @@
-# Echo Alert × Inclusave — Responsible AI & Inclusion Statement
+# Inclusave — Responsible AI & Inclusion Statement
 
 **Team:** Red dot | **Track:** INCLUDE-TT | **License:** CC BY 4.0
 
@@ -7,7 +7,7 @@
 ## 1. Why AI Is Appropriate (and Where It Is Deliberately Constrained)
 In Trinidad & Tobago, Deaf and Hard-of-Hearing (DHH) citizens face two life-safety and civic gaps: (1) audio-only sirens, smoke alarms, and radio broadcasts fail during emergencies, and (2) manual alignment of Trinidad & Tobago Sign Language (TSL) interpretation with breaking news captions is slow and labor-intensive. Open-source AI is appropriate **strictly as an assistive accelerator**—never as an autonomous publisher of life-safety alerts or unvetted sign language.
 
-## 2. What AI Does in Echo Alert × Inclusave
+## 2. What AI Does in Inclusave
 - **On-Device Environmental Sound Assistance (Opt-In):** Low-power deterministic Goertzel DSP runs by default. Users may optionally enable open-source on-device models—**YAMNet (TFLite)**, **PANNs (CNN14-MobileNetV2 ONNX)**, and **Silero VAD + whisper.cpp**—to classify alarms, sirens, knocks, and urgent nearby shouts into high-contrast visual + haptic alerts.
 - **Editorial Caption-Sync Acceleration (Human-in-the-Loop):** An optional local worker (`caption_sync_worker.py`) uses **faster-whisper**, **MediaPipe** pose/hand motion segmentation, Dynamic Time Warping (DTW), and local **Ollama (`qwen2.5vl:7b`)** to draft TSL caption alignments and gloss hints.
 - **Offline Emergency Sign Retrieval (Zero Generative Hallucination):** When networks fail during a storm, `OfflineTslVectorIndex` retrieves the closest **Deaf-Panel-approved** TSL emergency video clip locally in `< 50 ms`—never generating unvetted synthetic sign gestures.
@@ -20,7 +20,7 @@ In Trinidad & Tobago, Deaf and Hard-of-Hearing (DHH) citizens face two life-safe
 ## 4. Bias, Linguistic Sovereignty & Affected Groups
 Commercial speech and sign AI models are overwhelmingly trained on US English and ASL, risking linguistic erasure of Trinidad & Tobago Sign Language (TSL / TTSL) and local Creole. By keeping the entire pipeline 100% open-source, locally runnable, and governed by a **Deaf Panel Review Queue**, local Deaf reviewers retain authority over TSL glosses, non-manual markers, and cultural accuracy.
 
-## 5. Privacy-by-Design & User Data Rights (Audited in `INCLUSAVE_HARDCODE_SECURITY_AUDIT.md`)
+## 5. Privacy-by-Design & User Data Rights
 - **On-Device First (Zero Continuous Cloud Audio):** All microphone PCM frames in the Ambient monitor and opt-in YAMNet/PANNs/Silero VAD/whisper.cpp modules are processed strictly in volatile RAM on the user's device. Continuous audio is never written to disk or streamed to any server.
 - **Spectral-Fingerprint-First Classification & Zero-Retention Contract:** When a user opts in to identify an unknown household sound via `POST /api/ambient/classify`, the app defaults to sending **non-reconstructible acoustic summary features** (dominant frequency, RMS dB) rather than voice audio, enforces explicit **one-time per-submission consent** that automatically resets after every send, and honors a strict `X-Inclusave-Retention: zero-retention` server contract with immediate local buffer purge.
 - **Server-Driven Governance & No Personal Data in Demo Build:** Feature flags (`GET /api/config`) cleanly gate optional modules (e.g. `Learn` & `Campaigns` preserved in code but deactivated in the streamlined demo build), and all bundled stories, alerts, and user records are synthetic demonstration fixtures.
