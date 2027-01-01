@@ -5,7 +5,13 @@
 ---
 
 ## 1. Why AI Is Appropriate (and Where It Is Deliberately Constrained)
-In Trinidad & Tobago, Deaf and Hard-of-Hearing (DHH) citizens face two life-safety and civic gaps: (1) audio-only sirens, smoke alarms, and radio broadcasts fail during emergencies, and (2) manual alignment of Trinidad & Tobago Sign Language (TSL) interpretation with breaking news captions is slow and labor-intensive. Open-source AI is appropriate **strictly as an assistive accelerator**—never as an autonomous publisher of life-safety alerts or unvetted sign language.
+AI is appropriate for Inclusave because it can expand the availability, reach, and responsiveness of accessible communication. In a country where access to qualified sign language interpreters may be limited, AI can help bridge some of those gaps by supporting the translation and presentation of everyday civic information and emergency communications.
+
+However, we recognise that sign language is a complex, fully developed language, and AI is not a substitute for human linguistic expertise or cultural understanding.
+
+Our approach is to use AI as an assistive technology, not an autonomous authority. We deliberately retain human oversight, particularly for critical information, and recognise the importance of involving the Deaf community and qualified TTSL specialists in developing and validating the system.
+
+Ultimately, we are not using AI simply because it is innovative. We are exploring how it can serve a meaningful social purpose: making information more accessible, strengthening public safety and ensuring that no citizen is excluded from communication because of a disability.
 
 ## 2. What AI Does in Inclusave
 - **On-Device Environmental Sound Assistance (Opt-In):** Low-power deterministic Goertzel DSP runs by default. Users may optionally enable open-source on-device models—**YAMNet (TFLite)**, **PANNs (CNN14-MobileNetV2 ONNX)**, and **Silero VAD + whisper.cpp**—to classify alarms, sirens, knocks, and urgent nearby shouts into high-contrast visual + haptic alerts.
