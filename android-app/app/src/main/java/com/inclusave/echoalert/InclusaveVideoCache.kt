@@ -14,7 +14,7 @@ import java.io.File
 /**
  * Shared 150 MB LRU Media3 Disk Cache + Cloudflare R2 / External CDN Stream Resolver.
  *
- * Eliminates split-screen re-buffering & network seek stutter by caching streamed Subject and TSL
+ * Eliminates split-screen re-buffering & network seek stutter by caching streamed Subject and TTSL
  * segments on local flash storage (< 1 ms local reads on loop, replay, or orientation change).
  */
 @OptIn(UnstableApi::class)

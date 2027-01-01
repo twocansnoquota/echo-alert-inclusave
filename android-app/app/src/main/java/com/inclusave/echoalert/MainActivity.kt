@@ -1095,7 +1095,7 @@ class MainActivity : ComponentActivity() {
                             }
                             selectedTab == "Watch" -> {
                                 LazyColumn(Modifier.fillMaxSize().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    item { Text("Watch — Signed TSL Video Feed", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 12.dp)) }
+                                    item { Text("Watch — Signed TTSL Video Feed", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 12.dp)) }
                                     items(stories) { st -> StoryListCard(st, simulateTslUnavailable) { openStoryReader(st) } }
                                 }
                             }
@@ -2257,7 +2257,7 @@ class MainActivity : ComponentActivity() {
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 BentoMenuTile(
-                                    title = "Watch TSL",
+                                    title = "Watch TTSL",
                                     subtitle = "Signed broadcasts",
                                     grad = listOf(Color(0xFF132D4F), Color(0xFF141B2D)),
                                     borderCol = Color(0x4038BDF8),
@@ -2378,7 +2378,7 @@ class MainActivity : ComponentActivity() {
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (activeUtilityModal == "sign") {
-                                    TextButton(onClick = { signCode = "TSL"; activeUtilityModal = null }) { Text("TSL (Trinidad & Tobago Sign Language)") }
+                                    TextButton(onClick = { signCode = "TTSL"; activeUtilityModal = null }) { Text("TTSL (Trinidad & Tobago Sign Language)") }
                                     TextButton(onClick = { signCode = "TTSL"; activeUtilityModal = null }) { Text("TTSL (Tobago Variant)") }
                                     TextButton(onClick = { signCode = "NONE"; activeUtilityModal = null }) { Text("Off (Text & Captions Only)") }
                                 } else if (activeUtilityModal == "cc") {
@@ -2437,7 +2437,7 @@ class MainActivity : ComponentActivity() {
                 if (showOnboarding) {
                     EchoOnboarding { chosen ->
                         when (chosen) {
-                            "deaf" -> { signCode = "TSL"; captionsEnabled = true; hapticsEnabled = true; signZoomMode = 2 }
+                            "deaf" -> { signCode = "TTSL"; captionsEnabled = true; hapticsEnabled = true; signZoomMode = 2 }
                             "hoh" -> { signCode = "NONE"; captionsEnabled = true; hapticsEnabled = true; signZoomMode = 0 }
                             "db" -> { signCode = "NONE"; captionsEnabled = true; hapticsEnabled = true; textScale = 1.3f }
                             else -> { }

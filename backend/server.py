@@ -2322,9 +2322,71 @@ class Iteration1Handler(BaseHTTPRequestHandler):
             self._send_err(st, code, msg, self.headers.get("X-Echo-Mode") or "SIMULATED")
             return None
 
+    def _mc_secret(self) -> str:
+        return os.environ.get("MISSION_CONTROL_PASSWORD") or ANEESA_PREVIEW_PASSWORD
+
+    def _issue_mc_token(self) -> str:
+        exp = int(time.time()) + 43200
+        payload = f"mc_admin|{exp}"
+        sig = hmac.new(MODE_SECRETS["SIMULATED"].encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+        return f"{payload}|{sig}"
+
+    def _mc_session_valid(self) -> bool:
+        raw_cookie = self.headers.get("Cookie", "")
+        tok = ""
+        for part in raw_cookie.split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == "inclusave_mc_session":
+                tok = v.strip()
+                break
+        if not tok:
+            return False
+        parts = tok.split("|")
+        if len(parts) != 3:
+            return False
+        role, exp_s, sig = parts
+        try:
+            if int(exp_s) < int(time.time()):
+                return False
+        except ValueError:
+            return False
+        expected = hmac.new(MODE_SECRETS["SIMULATED"].encode("utf-8"), f"{role}|{exp_s}".encode("utf-8"), hashlib.sha256).hexdigest()
+        return hmac.compare_digest(sig, expected)
+
+    def _mc_lock_html(self) -> str:
+        return """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Inclusave Mission Control — Sign In</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#0c2038,#030712 70%);font-family:system-ui,-apple-system,sans-serif;color:#f8fafc}
+  .card{width:min(380px,92vw);padding:28px 24px;border-radius:18px;background:rgba(11,16,27,.88);border:1px solid rgba(56,189,248,.35);box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center}
+  .logo{width:230px;max-width:85%;height:auto;margin:0 auto 14px;display:block}
+  p{font-size:13px;color:#94a3b8;margin:0 0 18px}
+  input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid #334155;background:#070d19;color:#fff;font-size:14px;margin-bottom:12px;outline:none}
+  input:focus{border-color:#22d3ee}
+  button{width:100%;padding:12px;border-radius:10px;border:0;background:linear-gradient(90deg,#059669,#0284c7);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+  .err{color:#fca5a5;font-size:12px;min-height:18px;margin-top:10px}
+</style></head><body><div class="card">
+  <img class="logo" src="./assets/mc_icons/lockup_mission_control.png" alt="Inclusave Mission Control"/>
+  <p>Authorized Operators Only · Self-Hosted Session Lock</p>
+  <form id="f"><input id="pw" type="password" placeholder="Mission Control Password" autocomplete="current-password" required/>
+  <button type="submit">Unlock Mission Control</button></form>
+  <div id="err" class="err"></div>
+</div><script>
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();const err=document.getElementById('err');err.textContent='Verifying...';
+  const r=await fetch('/api/mc/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok&&j.ok){location.replace('/mission_control.html');}else{err.textContent=j.detail||'Invalid password';}
+});
+</script></body></html>"""
+
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
+        if path in ("/mission_control.html", "/mission_control", "/mc"):
+            if not self._mc_session_valid():
+                return self._send_html(200, self._mc_lock_html())
+            return self._serve_static("/mission_control.html")
         if path == "/aneesa/":
             self.send_response(302)
             self.send_header("Location", "../aneesa")
@@ -3226,7 +3288,7 @@ class Iteration1Handler(BaseHTTPRequestHandler):
             self.server._used_node_nonces = {k: v for k, v in self.server._used_node_nonces.items() if now_epoch - v <= 180}
             if nonce_hdr in self.server._used_node_nonces:
                 return self._send_err(409, "ERR_REPLAY_DETECTED", "Single-use nonce already consumed")
-            node_secret = os.environ.get(f"INCLUSAVE_NODE_SECRET_{node_id.upper().replace('-', '_')}", SECRETS["SIMULATED"])
+            node_secret = os.environ.get(f"INCLUSAVE_NODE_SECRET_{node_id.upper().replace('-', '_')}", MODE_SECRETS["SIMULATED"])
             canonical = f"{node_id}|{req_ts}|{nonce_hdr}|".encode("utf-8") + raw_bytes
             expected_sig = hmac.new(node_secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
             if not sig_hdr or not hmac.compare_digest(sig_hdr, expected_sig):
@@ -3265,13 +3327,31 @@ class Iteration1Handler(BaseHTTPRequestHandler):
             pushed = SSE_EVENT_BUS.publish("SIMULATED", "alert_published", {"alert_id": aid, "title": title, "severity_tier": tier, "region": region, "node": node_fqdn})
             return self._send_json(201, {"ok": True, "node": node_fqdn, "alert_id": aid, "sse_notified": pushed})
 
+        if path == "/api/mc/login":
+            if not RATE.allow(("mc_login", self.client_address[0]), 8, 300):
+                return self._send_err(429, "ERR_RATE_LIMITED", "Too many login attempts; wait 5 minutes")
+            pw = str(body.get("password") or "").strip()
+            if not pw or not hmac.compare_digest(pw, self._mc_secret()):
+                time.sleep(0.35)
+                return self._send_err(401, "ERR_INVALID_PASSWORD", "Incorrect Mission Control password")
+            tok = self._issue_mc_token()
+            sec_flag = "; Secure" if (self.headers.get("X-Forwarded-Proto") == "https" or os.environ.get("ECHO_COOKIE_SECURE") == "1") else ""
+            cookie_val = f"inclusave_mc_session={tok}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200{sec_flag}"
+            return self._send_json(200, {"ok": True}, extra_headers={"Set-Cookie": cookie_val})
+
+        if path == "/api/mc/logout":
+            return self._send_json(200, {"ok": True}, extra_headers={"Set-Cookie": "inclusave_mc_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"})
+
+        if path.startswith("/api/mc/") and not self._mc_session_valid():
+            return self._send_err(401, "ERR_MC_AUTH_REQUIRED", "Mission Control operator sign-in required")
+
         if path == "/api/mc/generate-node-link":
             raw_node = re.sub(r"[^a-z0-9-]", "", str(body.get("node_id") or "tt-odpm").lower())[:32] or "tt-odpm"
             fqdn = f"{raw_node}.missioncontrol.inclusave.org"
             sample_body = json.dumps({"title": "CAP 1.2 Flash Flood Warning", "action_text": "Move to higher ground and watch live TSL briefing.", "region": "Central Trinidad", "severity_tier": 4})
             now_ts = int(time.time())
             nonce = uuid.uuid4().hex
-            node_secret = os.environ.get(f"INCLUSAVE_NODE_SECRET_{raw_node.upper().replace('-', '_')}", SECRETS["SIMULATED"])
+            node_secret = os.environ.get(f"INCLUSAVE_NODE_SECRET_{raw_node.upper().replace('-', '_')}", MODE_SECRETS["SIMULATED"])
             sig = hmac.new(node_secret.encode("utf-8"), f"{raw_node}|{now_ts}|{nonce}|".encode("utf-8") + sample_body.encode("utf-8"), hashlib.sha256).hexdigest()
             return self._send_json(200, {
                 "ok": True,

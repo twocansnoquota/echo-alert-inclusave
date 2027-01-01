@@ -813,7 +813,7 @@ private fun ViewfinderSignerFrame(heightDp: Int, isRecording: Boolean) {
     ) {
         Image(
             painter = painterResource(id = R.drawable.img_campaign_female_signer),
-            contentDescription = "TSL Female Interpreter",
+            contentDescription = "TTSL Female Interpreter",
             contentScale = ContentScale.Fit,
             alignment = Alignment.BottomCenter,
             modifier = Modifier.fillMaxSize().padding(top = 6.dp)

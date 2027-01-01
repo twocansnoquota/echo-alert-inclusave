@@ -160,11 +160,11 @@ fun DualFeedStoryReader(
                 LocalDualComment(
                     id = "c2",
                     author = "Marcus J.",
-                    text = "Will regional briefings include live TSL too? 🤟👀",
+                    text = "Will regional briefings include live TTSL too? 🤟👀",
                     timestampSec = 32,
                     isSignedReply = true,
                     videoDurationSec = 9,
-                    videoClipLabel = "TSL Video Reply · Front Cam",
+                    videoClipLabel = "TTSL Video Reply · Front Cam",
                     reactions = mapOf("🤟" to 6, "👏" to 3, "❤️" to 2)
                 ),
                 LocalDualComment(
@@ -332,7 +332,7 @@ fun DualFeedStoryReader(
                 .border(if (isCinema) 0.dp else 1.dp, Color(0xFF222222), RoundedCornerShape(if (isCinema) 0.dp else 12.dp))
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                // Always split the TWO distinct feeds (Subject Feed + TSL Interpreter) — never duplicate one video
+                // Always split the TWO distinct feeds (Subject Feed + TTSL Interpreter) — never duplicate one video
                 DualFeedSplitStage(
                     story = story,
                     serverUrl = serverUrl,
@@ -376,10 +376,10 @@ fun DualFeedStoryReader(
                     val capText = when (captionTrack) {
                         "subject" -> subjTxt.ifBlank { signTxt }
                         "both" -> if (signTxt.isNotBlank() && subjTxt.isNotBlank() && signTxt != subjTxt) {
-                            "Audio: $subjTxt  |  TSL: $signTxt"
+                            "Audio: $subjTxt  |  TTSL: $signTxt"
                         } else signTxt.ifBlank { subjTxt }
                         else -> signTxt.ifBlank { subjTxt }
-                    }.ifBlank { "TSL & Captions synchronized" }
+                    }.ifBlank { "TTSL & Captions synchronized" }
 
                     val capFontSp = when (captionSize) {
                         "sm" -> 11.sp
@@ -634,7 +634,7 @@ fun DualFeedStoryReader(
                             YtMenuDivider()
                             YtMenuRow("Captions", if (captionsVisible) "${captionTrack.uppercase()} · ${captionSize.uppercase()} ›" else "Off ›") { settingsSubMenu = "captions" }
                             YtMenuDivider()
-                            YtMenuRow("TSL sync offset", "${syncOffsetMs}ms ›") { settingsSubMenu = "sync" }
+                            YtMenuRow("TTSL sync offset", "${syncOffsetMs}ms ›") { settingsSubMenu = "sync" }
                             YtMenuDivider()
                             val ctxForAspect = LocalContext.current
                             YtMenuRow("Aspect lock (HD)", if (InclusaveConfig.lockVideoAspectRatio) "Locked (No Stretch)" else "Fill / Stretch") {
@@ -665,7 +665,7 @@ fun DualFeedStoryReader(
                             YtMenuRow("Top / Bottom", if (layoutOverride == "vertical") "✓" else "") { layoutOverride = "vertical"; settingsSubMenu = "root" }
                             YtMenuRow("Side-by-Side", if (layoutOverride == "horizontal") "✓" else "") { layoutOverride = "horizontal"; settingsSubMenu = "root" }
                             YtMenuDivider()
-                            YtMenuRow("Swap panes (⇅)", if (topPane == "signer") "TSL 1st" else "Subj 1st") {
+                            YtMenuRow("Swap panes (⇅)", if (topPane == "signer") "TTSL 1st" else "Subj 1st") {
                                 topPane = if (topPane == "subject") "signer" else "subject"
                             }
                             YtMenuRow("Ratio 50 / 50", if (kotlin.math.abs(splitPct - 0.50f) < 0.03f) "✓" else "") { splitPct = 0.50f }
@@ -699,13 +699,13 @@ fun DualFeedStoryReader(
                                 captionTheme = if (captionTheme == "amber") "classic" else "amber"
                                 captionsVisible = true
                             }
-                            YtMenuRow("Show TSL gloss", if (captionShowGloss) "On" else "Off") {
+                            YtMenuRow("Show TTSL gloss", if (captionShowGloss) "On" else "Off") {
                                 captionShowGloss = !captionShowGloss
                                 captionsVisible = true
                             }
                         }
                         "sync" -> {
-                            YtMenuHeader("‹ TSL sync offset") { settingsSubMenu = "root" }
+                            YtMenuHeader("‹ TTSL sync offset") { settingsSubMenu = "root" }
                             YtMenuRow("-250 ms", "") { syncOffsetMs = (syncOffsetMs - 250L).coerceAtLeast(-5000L) }
                             YtMenuRow("Reset (0 ms)", if (syncOffsetMs == 0L) "✓" else "") { syncOffsetMs = 0L }
                             YtMenuRow("+250 ms", "") { syncOffsetMs = (syncOffsetMs + 250L).coerceAtMost(5000L) }
@@ -777,7 +777,7 @@ fun DualFeedStoryReader(
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(c.author, color = InclusaveDesignTokens.AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     if (c.isSignedReply) {
-                                        Text("🤟 TSL Video", color = Color(0xFFA78BFA), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("🤟 TTSL Video", color = Color(0xFFA78BFA), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                     if (c.timestampSec != null) {
                                         Text(
@@ -916,7 +916,7 @@ fun DualFeedStoryReader(
                         Text("@ ${fmtMs(effectivePosMs)}", color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
 
-                    // Primary 1-Tap TSL Video Reply Recorder
+                    // Primary 1-Tap TTSL Video Reply Recorder
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1046,11 +1046,11 @@ fun DualFeedStoryReader(
                                             LocalDualComment(
                                                 id = "c-${System.currentTimeMillis()}",
                                                 author = "David W.",
-                                                text = txt.ifEmpty { "Signed TSL video reply 🤟" },
+                                                text = txt.ifEmpty { "Signed TTSL video reply 🤟" },
                                                 timestampSec = (effectivePosMs / 1000L).toInt(),
                                                 isSignedReply = hasVid,
                                                 videoDurationSec = attachedVideoSec,
-                                                videoClipLabel = if (hasVid) "TSL Video Reply · Front Cam" else null,
+                                                videoClipLabel = if (hasVid) "TTSL Video Reply · Front Cam" else null,
                                                 reactions = mapOf("🤟" to 1)
                                             )
                                         ) + comments
@@ -1084,7 +1084,7 @@ fun DualFeedStoryReader(
                                 Text(c.author, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 if (c.isSignedReply) {
                                     Text(
-                                        "TSL VIDEO",
+                                        "TTSL VIDEO",
                                         color = Color(0xFF6EE7B7),
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.ExtraBold,
@@ -1119,7 +1119,7 @@ fun DualFeedStoryReader(
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(if (isPlayingReply) "❚❚" else "▶", color = Color(0xFF6EE7B7), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                         Text(
-                                            c.videoClipLabel ?: "TSL Video Reply",
+                                            c.videoClipLabel ?: "TTSL Video Reply",
                                             color = Color(0xFFE5E7EB),
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold
@@ -1213,7 +1213,7 @@ fun DualFeedStoryReader(
                             Column {
                                 Text(c.signerCaption.ifBlank { c.subjectCaption }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 if (c.signerGloss.isNotBlank()) {
-                                    Text("TSL GLOSS: ${c.signerGloss}", color = Color(0xFFC4B5FD), fontSize = 11.sp)
+                                    Text("TTSL GLOSS: ${c.signerGloss}", color = Color(0xFFC4B5FD), fontSize = 11.sp)
                                 }
                             }
                         }
@@ -1323,7 +1323,7 @@ private fun DualFeedSplitStage(
             if (tslUnavailable || !story.tslApproved || story.tslVideoUrl.isNullOrBlank()) {
                 Image(
                     painter = painterResource(id = R.drawable.img_pip_tsl_indo_trini),
-                    contentDescription = "TSL Interpreter",
+                    contentDescription = "TTSL Interpreter",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -1344,7 +1344,7 @@ private fun DualFeedSplitStage(
             // Transparent tap-to-pause overlay above AndroidView
             Box(modifier = Modifier.fillMaxSize().clickable { onToggleSignerPlay() })
             PaneSwapBadge(
-                label = "TSL Interpreter ⇅",
+                label = "TTSL Interpreter ⇅",
                 isSigner = true,
                 onClick = onSwapPanes,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
@@ -1865,7 +1865,7 @@ fun UniversalDualVideoBox(
             if (tslUnavailable || !story.tslApproved || story.tslVideoUrl.isNullOrBlank()) {
                 Image(
                     painter = painterResource(id = R.drawable.img_pip_tsl_indo_trini),
-                    contentDescription = "TSL Interpreter",
+                    contentDescription = "TTSL Interpreter",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )

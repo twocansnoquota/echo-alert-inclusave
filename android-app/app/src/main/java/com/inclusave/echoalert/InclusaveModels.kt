@@ -33,7 +33,7 @@ data class SyncCue(
 )
 
 data class SyncManifest(
-    val signLanguage: String = "TSL",
+    val signLanguage: String = "TTSL",
     val gateStatus: String = "VERIFIED_STREAMABLE",
     val unsignedCueCount: Int = 0,
     val cues: List<SyncCue> = emptyList()
@@ -123,18 +123,18 @@ object DemoSeedData {
             id = "3f9a1102-1122-4455-8899-abcdef010000",
             category = "Latest",
             headline = "Port of Spain: New School Opens for Deaf Students",
-            summary = "Dedicated bilingual TSL & inclusive learning campus opens in Port of Spain",
+            summary = "Dedicated bilingual TTSL & inclusive learning campus opens in Port of Spain",
             body = "Educators, families, and Deaf community advocates celebrated the opening of a new inclusive primary school campus in Port of Spain featuring native Trinidad & Tobago Sign Language instruction.",
             duration = "0:04", isLive = true, isBreaking = true, isLiveStream = true, tslApproved = true, sceneKind = "EDU",
             videoUrl = "/v1/media/stream/landing_school_pos_subject_f3d3b201.mp4",
             tslVideoUrl = "/v1/media/stream/landing_school_pos_signer_f3d3b201.mp4",
             syncManifest = SyncManifest(
-                signLanguage = "TSL",
+                signLanguage = "TTSL",
                 gateStatus = "VERIFIED_STREAMABLE",
                 unsignedCueCount = 0,
                 cues = listOf(
                     SyncCue("C_001", 0.0, 2.0, 0.0, 2.0, "A new school opens today in Trinidad and Tobago.", "New Deaf school opens in Port of Spain today.", "NEW SCHOOL OPENS TODAY TRINIDAD TOBAGO", 0.99, "FASTER_WHISPER_TINY.EN + POSE_SYNC + DEAF_PANEL_VERIFIED", true),
-                    SyncCue("C_002", 2.0, 4.2, 2.0, 4.2, "Teachers and students celebrate bilingual TSL learning in every classroom.", "Teachers and children signing together in TSL classrooms.", "TEACHER STUDENT SIGN TSL TOGETHER CLASSROOM", 0.94, "WHISPER_VTT + POSE_SYNC + DEAF_PANEL_VERIFIED", true)
+                    SyncCue("C_002", 2.0, 4.2, 2.0, 4.2, "Teachers and students celebrate bilingual TTSL learning in every classroom.", "Teachers and children signing together in TTSL classrooms.", "TEACHER STUDENT SIGN TTSL TOGETHER CLASSROOM", 0.94, "WHISPER_VTT + POSE_SYNC + DEAF_PANEL_VERIFIED", true)
                 )
             )
         ),
@@ -148,7 +148,7 @@ object DemoSeedData {
             videoUrl = "/v1/media/stream/landing_school_carib_subject_1a49188c.mp4",
             tslVideoUrl = "/v1/media/stream/landing_school_carib_signer_1a49188c.mp4",
             syncManifest = SyncManifest(
-                signLanguage = "TSL",
+                signLanguage = "TTSL",
                 gateStatus = "FLAGGED_PANEL_REVIEW",
                 unsignedCueCount = 1,
                 cues = listOf(
@@ -172,7 +172,7 @@ object DemoSeedData {
             category = "Politics",
             headline = "Maloney ZOSO Security Brief — Signed Live",
             summary = "TTPS Special Operations deployment update with live signing",
-            body = "A live Zone of Special Operations briefing covering Maloney and East-West communities with certified TSL interpretation.",
+            body = "A live Zone of Special Operations briefing covering Maloney and East-West communities with certified TTSL interpretation.",
             duration = "0:58", isLive = true, isBreaking = true, isLiveStream = true, tslApproved = true, sceneKind = "ZOSO",
             videoUrl = "/v1/media/stream/anchor_signing_news_broadcast_video_4f67fc62.mp4",
             tslVideoUrl = "/v1/media/stream/sign_language_interpreter_signing_fb7a696b.mp4"
@@ -222,7 +222,7 @@ object DemoSeedData {
             id = "3f9a1102-1122-4455-8899-abcdef010003",
             category = "Politics",
             headline = "Government Addresses National Electricity Tariff Framework",
-            summary = "Parliamentary energy briefing with full TSL & caption coverage",
+            summary = "Parliamentary energy briefing with full TTSL & caption coverage",
             body = "Cabinet ministers and technical advisors outline grid resilience upgrades and utility consumer protections.",
             duration = "1:04", isLive = false, isBreaking = false, isLiveStream = false, tslApproved = true, sceneKind = "STUDIO",
             videoUrl = "/v1/media/stream/government_discussing_electricit_752fd81b.mp4",
@@ -266,11 +266,11 @@ object DemoSeedData {
             parish = "Arima",
             title = "Weekend Dry-Goods & Hot Meal Drive at Arima Town Hall",
             summary = "Neighbours are pooling bottled water, baby supplies, and warm meals for foothill households affected by heavy showers.",
-            body = "Local volunteers and church kitchens along Queen Street are coordinating a neighbour-to-neighbour supply table at the Arima Town Hall courtyard.\n\nDrop-offs are welcome from 8:00 AM to 3:00 PM. Certified TSL volunteers will be stationed at the main welcome desk all morning.",
+            body = "Local volunteers and church kitchens along Queen Street are coordinating a neighbour-to-neighbour supply table at the Arima Town Hall courtyard.\n\nDrop-offs are welcome from 8:00 AM to 3:00 PM. Certified TTSL volunteers will be stationed at the main welcome desk all morning.",
             contributorName = "Arima Civic Volunteers",
             contributorRole = "Neighbourhood Group",
             eventWhen = "This Saturday • 8:00 AM – 3:00 PM",
-            accessibilityNote = "TSL volunteers on site at welcome desk",
+            accessibilityNote = "TTSL volunteers on site at welcome desk",
             interestedCount = 34,
             sceneKind = "FLOOD"
         ),
@@ -292,7 +292,7 @@ object DemoSeedData {
             id = "comm-post-003",
             topicTag = "Local Access",
             parish = "Port of Spain",
-            title = "Free TSL Coffee & Conversational Circle for Shopkeepers",
+            title = "Free TTSL Coffee & Conversational Circle for Shopkeepers",
             summary = "A welcoming evening meetup teaching everyday Trinidad & Tobago Sign Language greetings for market vendors and neighbours.",
             body = "Join the T&T Deaf Youth Collective for an informal 60-minute conversational circle at the Woodford Square library annex.\n\nNo prior signing experience is needed — we cover everyday greetings, numbers, directions, and local food phrases over coffee and bake.",
             contributorName = "T&T Deaf Youth Collective",

@@ -43,13 +43,13 @@ object AlertsHubLearningCatalog {
         "weather" -> NewsStory(
             id = "alerts-learn-weather",
             category = "Weather",
-            headline = "Weather Briefing (TSL): Understanding Rainfall & Flood Warnings",
-            summary = "What does a heavy rainfall warning mean? Learn TSL signs for rain, floodwater, and higher ground.",
-            body = "Heavy rainfall alerts warn of rising water in low-lying parishes. Watch the TSL interpreter demonstrate key weather and safety signs.",
+            headline = "Weather Briefing (TTSL): Understanding Rainfall & Flood Warnings",
+            summary = "What does a heavy rainfall warning mean? Learn TTSL signs for rain, floodwater, and higher ground.",
+            body = "Heavy rainfall alerts warn of rising water in low-lying parishes. Watch the TTSL interpreter demonstrate key weather and safety signs.",
             duration = "0:08", isLive = true, isBreaking = true, isLiveStream = true, tslApproved = true, sceneKind = "FLOOD",
             videoUrl = "/v1/media/stream/flooded_suburban_street_rising_w_acd54f5d.mp4",
             tslVideoUrl = "/v1/media/stream/signer_demonstrating_flood_safet_dd26218e.mp4",
-            syncManifest = SyncManifest("TSL", "VERIFIED_STREAMABLE", 0, listOf(
+            syncManifest = SyncManifest("TTSL", "VERIFIED_STREAMABLE", 0, listOf(
                 SyncCue("C_001", 0.0, 4.0, 0.0, 4.0, "Heavy rainfall warning: 90% chance of rain with 18 km/h east winds.", "Heavy rain coming today. Watch for rising flood water.", "HEAVY RAIN WARNING TODAY FLOOD WATER RISE", 0.96, "DEAF_PANEL_VERIFIED", true),
                 SyncCue("C_002", 4.0, 8.0, 4.0, 8.0, "Move to higher ground and avoid crossing flooded roads or drains.", "Move to high ground now. Do not walk or drive in water.", "MOVE HIGH-GROUND NOW DO-NOT CROSS FLOOD ROAD", 0.95, "DEAF_PANEL_VERIFIED", true)
             ))
@@ -57,13 +57,13 @@ object AlertsHubLearningCatalog {
         "traffic" -> NewsStory(
             id = "alerts-learn-traffic",
             category = "Roads",
-            headline = "Road Closure & Detour Briefing (TSL)",
-            summary = "Understand Road Closure, Heavy Traffic, and Flooded Road warnings with English captions and TSL signs.",
+            headline = "Road Closure & Detour Briefing (TTSL)",
+            summary = "Understand Road Closure, Heavy Traffic, and Flooded Road warnings with English captions and TTSL signs.",
             body = "Learn the Trinidad & Tobago Sign Language vocabulary for road closures, detours, bridge inspections, and flooded bypasses.",
             duration = "0:08", isLive = false, isBreaking = false, isLiveStream = false, tslApproved = true, sceneKind = "CYCLONE",
             videoUrl = "/v1/media/stream/crews_inspecting_damaged_bridge_8f58720c.mp4",
             tslVideoUrl = "/v1/media/stream/sign_language_interpreter_report_1a49188c.mp4",
-            syncManifest = SyncManifest("TSL", "VERIFIED_STREAMABLE", 0, listOf(
+            syncManifest = SyncManifest("TTSL", "VERIFIED_STREAMABLE", 0, listOf(
                 SyncCue("C_001", 0.0, 4.0, 0.0, 4.0, "Confirmed road closure on Southern Main Road near Guapo.", "Road closed ahead near Guapo. Use another route.", "ROAD CLOSED CONFIRMED GUAPO DETOUR OTHER ROUTE", 0.94, "DEAF_PANEL_VERIFIED", true),
                 SyncCue("C_002", 4.0, 8.0, 4.0, 8.0, "Heavy traffic reported eastbound; flooded road verified near La Brea By-Pass.", "Heavy traffic slow. Water covers La Brea road.", "TRAFFIC HEAVY SLOW WATER COVER LA-BREA ROAD", 0.93, "DEAF_PANEL_VERIFIED", true)
             ))
@@ -71,13 +71,13 @@ object AlertsHubLearningCatalog {
         else -> NewsStory(
             id = "alerts-learn-utilities",
             category = "Utilities",
-            headline = "Utility & Restoration Advisory (TSL)",
-            summary = "Plain-language & TSL guide to Electricity, Water, Telecommunications, and Public Service status terms.",
-            body = "Learn what Service Restored, Low Pressure, Minor Disruption, and Operating mean in TSL and plain English.",
+            headline = "Utility & Restoration Advisory (TTSL)",
+            summary = "Plain-language & TTSL guide to Electricity, Water, Telecommunications, and Public Service status terms.",
+            body = "Learn what Service Restored, Low Pressure, Minor Disruption, and Operating mean in TTSL and plain English.",
             duration = "0:08", isLive = false, isBreaking = false, isLiveStream = false, tslApproved = true, sceneKind = "STUDIO",
             videoUrl = "/v1/media/stream/government_discussing_electricit_752fd81b.mp4",
             tslVideoUrl = "/v1/media/stream/sign_language_interpreter_translating_8d88f937.mp4",
-            syncManifest = SyncManifest("TSL", "VERIFIED_STREAMABLE", 0, listOf(
+            syncManifest = SyncManifest("TTSL", "VERIFIED_STREAMABLE", 0, listOf(
                 SyncCue("C_001", 0.0, 4.0, 0.0, 4.0, "Electricity service restored; water supply experiencing low pressure in Region 3.", "Power is back on. Water pressure is low in Region 3.", "ELECTRICITY POWER BACK ON WATER PRESSURE LOW REGION-3", 0.94, "DEAF_PANEL_VERIFIED", true),
                 SyncCue("C_002", 4.0, 8.0, 4.0, 8.0, "Telecommunications minor disruption: mobile data may be slow; service centres operating.", "Phone data slow right now. Public offices remain open.", "PHONE INTERNET DATA SLOW PUBLIC OFFICE OPEN", 0.92, "DEAF_PANEL_VERIFIED", true)
             ))
@@ -99,27 +99,27 @@ private data class CalmAlertEntry(
 
 private val CalmAlertsSeed = listOf(
     // Weather (6 entries)
-    CalmAlertEntry("w1", "Weather", "ADVISORY", "Heavy Rainfall & Localized Street Flooding", "Point Fortin & Siparia · Watch TSL Briefing ›", "12m ago", "weather", "Weather Advisory", listOf("Move vehicles from low-lying drains" to "amber", "Keep power bank & flashlight charged" to "teal")),
-    CalmAlertEntry("w2", "Weather", "WATCH", "Caroni River Basin Gauge Watch (4.2m)", "St. Helena & Kelly Village · TSL ›", "28m ago", "weather", "River Basin Watch", listOf("Monitor river gauge updates hourly" to "amber", "Prepare elevated safe-room kit" to "teal")),
-    CalmAlertEntry("w3", "Weather", "ADVISORY", "Gusty Winds & Thunderstorms (55 km/h)", "North Coast & Maracas · TSL ›", "45m ago", "weather", "Wind Advisory", listOf("Secure loose outdoor roofs & awnings" to "amber", "Avoid open coastal overlooks" to "teal")),
-    CalmAlertEntry("w4", "Weather", "INFO", "Saharan Dust Plume — Moderate Haze", "Port of Spain & Chaguanas · TSL ›", "1h ago", "weather", "Air Quality Notice", listOf("Keep asthma inhalers accessible" to "amber", "Close windward louvers during peak haze" to "teal")),
-    CalmAlertEntry("w5", "Weather", "WATCH", "Coastal Swell & High-Tide Surge Notice", "Mayaro, Manzanilla & Tobago East · TSL ›", "2h ago", "weather", "Coastal Swell Watch", listOf("Avoid shoreline fishing & bathing" to "amber", "Check ferry schedule before travel" to "teal")),
-    CalmAlertEntry("w6", "Weather", "INFO", "Afternoon Heat Index Advisory (34°C)", "San Fernando & Princes Town · TSL ›", "3h ago", "weather", "Heat Advisory", listOf("Hydrate every 30 minutes outdoors" to "amber", "Check on elderly & Deaf neighbours" to "teal")),
+    CalmAlertEntry("w1", "Weather", "ADVISORY", "Heavy Rainfall & Localized Street Flooding", "Point Fortin & Siparia · Watch TTSL Briefing ›", "12m ago", "weather", "Weather Advisory", listOf("Move vehicles from low-lying drains" to "amber", "Keep power bank & flashlight charged" to "teal")),
+    CalmAlertEntry("w2", "Weather", "WATCH", "Caroni River Basin Gauge Watch (4.2m)", "St. Helena & Kelly Village · TTSL ›", "28m ago", "weather", "River Basin Watch", listOf("Monitor river gauge updates hourly" to "amber", "Prepare elevated safe-room kit" to "teal")),
+    CalmAlertEntry("w3", "Weather", "ADVISORY", "Gusty Winds & Thunderstorms (55 km/h)", "North Coast & Maracas · TTSL ›", "45m ago", "weather", "Wind Advisory", listOf("Secure loose outdoor roofs & awnings" to "amber", "Avoid open coastal overlooks" to "teal")),
+    CalmAlertEntry("w4", "Weather", "INFO", "Saharan Dust Plume — Moderate Haze", "Port of Spain & Chaguanas · TTSL ›", "1h ago", "weather", "Air Quality Notice", listOf("Keep asthma inhalers accessible" to "amber", "Close windward louvers during peak haze" to "teal")),
+    CalmAlertEntry("w5", "Weather", "WATCH", "Coastal Swell & High-Tide Surge Notice", "Mayaro, Manzanilla & Tobago East · TTSL ›", "2h ago", "weather", "Coastal Swell Watch", listOf("Avoid shoreline fishing & bathing" to "amber", "Check ferry schedule before travel" to "teal")),
+    CalmAlertEntry("w6", "Weather", "INFO", "Afternoon Heat Index Advisory (34°C)", "San Fernando & Princes Town · TTSL ›", "3h ago", "weather", "Heat Advisory", listOf("Hydrate every 30 minutes outdoors" to "amber", "Check on elderly & Deaf neighbours" to "teal")),
 
     // Roads (6 entries)
-    CalmAlertEntry("r1", "Roads", "WATCH", "Southern Main Road Closure Near Guapo", "Diversion via Vance River bypass · TSL ›", "18m ago", "traffic", "Road Watch", listOf("Plan detour via Vance River bypass" to "amber", "Avoid crossing standing floodwater" to "teal")),
-    CalmAlertEntry("r2", "Roads", "ADVISORY", "Flooded Lanes — Uriah Butler Highway Southbound", "Near Grand Bazaar / Bamboo #2 · TSL ›", "34m ago", "traffic", "Highway Advisory", listOf("Use Churchill-Roosevelt alternate route" to "amber", "Expect 25 min delay southbound" to "teal")),
-    CalmAlertEntry("r3", "Roads", "WATCH", "Bridge Structural Inspection — Manzanilla Stretch", "Single-lane alternating traffic · TSL ›", "52m ago", "traffic", "Bridge Inspection", listOf("Follow flag-officer hand signals" to "amber", "Heavy trucks rerouted via Sangre Grande" to "teal")),
-    CalmAlertEntry("r4", "Roads", "ADVISORY", "Landslip Clearance — Lady Young Road", "Crews clearing debris near Lookout · TSL ›", "1h ago", "traffic", "Slope Clearance", listOf("Use Saddle Road or Morvant bypass" to "amber", "Watch for wet road signage" to "teal")),
-    CalmAlertEntry("r5", "Roads", "INFO", "Port of Spain Ferry Terminal Boarding Queue", "Accessible boarding lane open · TSL ›", "2h ago", "traffic", "Transit Advisory", listOf("Use visual boarding displays at Gate 2" to "amber", "Arrive 30 min prior to sailing" to "teal")),
-    CalmAlertEntry("r6", "Roads", "INFO", "Priority Bus Route Wet-Weather Speed Limit", "Maxi-taxi & PTSC visual alerts active · TSL ›", "3h ago", "traffic", "Transit Notice", listOf("Allow extra commute buffer" to "amber", "Check visual stop indicators" to "teal")),
+    CalmAlertEntry("r1", "Roads", "WATCH", "Southern Main Road Closure Near Guapo", "Diversion via Vance River bypass · TTSL ›", "18m ago", "traffic", "Road Watch", listOf("Plan detour via Vance River bypass" to "amber", "Avoid crossing standing floodwater" to "teal")),
+    CalmAlertEntry("r2", "Roads", "ADVISORY", "Flooded Lanes — Uriah Butler Highway Southbound", "Near Grand Bazaar / Bamboo #2 · TTSL ›", "34m ago", "traffic", "Highway Advisory", listOf("Use Churchill-Roosevelt alternate route" to "amber", "Expect 25 min delay southbound" to "teal")),
+    CalmAlertEntry("r3", "Roads", "WATCH", "Bridge Structural Inspection — Manzanilla Stretch", "Single-lane alternating traffic · TTSL ›", "52m ago", "traffic", "Bridge Inspection", listOf("Follow flag-officer hand signals" to "amber", "Heavy trucks rerouted via Sangre Grande" to "teal")),
+    CalmAlertEntry("r4", "Roads", "ADVISORY", "Landslip Clearance — Lady Young Road", "Crews clearing debris near Lookout · TTSL ›", "1h ago", "traffic", "Slope Clearance", listOf("Use Saddle Road or Morvant bypass" to "amber", "Watch for wet road signage" to "teal")),
+    CalmAlertEntry("r5", "Roads", "INFO", "Port of Spain Ferry Terminal Boarding Queue", "Accessible boarding lane open · TTSL ›", "2h ago", "traffic", "Transit Advisory", listOf("Use visual boarding displays at Gate 2" to "amber", "Arrive 30 min prior to sailing" to "teal")),
+    CalmAlertEntry("r6", "Roads", "INFO", "Priority Bus Route Wet-Weather Speed Limit", "Maxi-taxi & PTSC visual alerts active · TTSL ›", "3h ago", "traffic", "Transit Notice", listOf("Allow extra commute buffer" to "amber", "Check visual stop indicators" to "teal")),
 
     // Utilities (5 entries)
-    CalmAlertEntry("u1", "Utilities", "INFO", "WASA Low Pressure — Region 3 Restoration", "Booster maintenance in progress · TSL ›", "22m ago", "utilities", "Utility Advisory", listOf("Store 24-hour drinking water reserve" to "amber", "Check restoration SMS relay notice" to "teal")),
-    CalmAlertEntry("u2", "Utilities", "ADVISORY", "T&TEC Scheduled Feeder Maintenance — Arima", "Visual outage notice for Sector 4 · TSL ›", "48m ago", "utilities", "Power Advisory", listOf("Charge phones & visual flash alert hubs" to "amber", "Unplug sensitive electronics" to "teal")),
-    CalmAlertEntry("u3", "Utilities", "INFO", "Mobile Data Congestion — South Trinidad", "High rainfall load; SMS 999 Relay unaffected · TSL ›", "1h ago", "utilities", "Telecom Notice", listOf("Use offline TSL Emergency Vector if needed" to "amber", "Prefer Text 999 Relay over video calls" to "teal")),
-    CalmAlertEntry("u4", "Utilities", "INFO", "San Fernando General — Visual Triage Desk Active", "On-site TSL interpreter video kiosk online · TSL ›", "2h ago", "utilities", "Public Service", listOf("Present Inclusave Medical ID card at desk" to "amber", "Text relay kiosk available in lobby" to "teal")),
-    CalmAlertEntry("u5", "Utilities", "ADVISORY", "WASA Desalcott Line Flushing — Point Lisas", "Temporary reduced flow in Couva · TSL ›", "4h ago", "utilities", "Water Advisory", listOf("Run tap briefly once pressure returns" to "amber", "Check official WASA schedule" to "teal"))
+    CalmAlertEntry("u1", "Utilities", "INFO", "WASA Low Pressure — Region 3 Restoration", "Booster maintenance in progress · TTSL ›", "22m ago", "utilities", "Utility Advisory", listOf("Store 24-hour drinking water reserve" to "amber", "Check restoration SMS relay notice" to "teal")),
+    CalmAlertEntry("u2", "Utilities", "ADVISORY", "T&TEC Scheduled Feeder Maintenance — Arima", "Visual outage notice for Sector 4 · TTSL ›", "48m ago", "utilities", "Power Advisory", listOf("Charge phones & visual flash alert hubs" to "amber", "Unplug sensitive electronics" to "teal")),
+    CalmAlertEntry("u3", "Utilities", "INFO", "Mobile Data Congestion — South Trinidad", "High rainfall load; SMS 999 Relay unaffected · TTSL ›", "1h ago", "utilities", "Telecom Notice", listOf("Use offline TTSL Emergency Vector if needed" to "amber", "Prefer Text 999 Relay over video calls" to "teal")),
+    CalmAlertEntry("u4", "Utilities", "INFO", "San Fernando General — Visual Triage Desk Active", "On-site TTSL interpreter video kiosk online · TTSL ›", "2h ago", "utilities", "Public Service", listOf("Present Inclusave Medical ID card at desk" to "amber", "Text relay kiosk available in lobby" to "teal")),
+    CalmAlertEntry("u5", "Utilities", "ADVISORY", "WASA Desalcott Line Flushing — Point Lisas", "Temporary reduced flow in Couva · TTSL ›", "4h ago", "utilities", "Water Advisory", listOf("Run tap briefly once pressure returns" to "amber", "Check official WASA schedule" to "teal"))
 )
 
 @Composable
@@ -156,7 +156,7 @@ fun AlertsHubScreen(
     val hasVerifiedEmergency = notice != null && notice.verified
 
     // =========================================================================
-    // SCREEN 2 (Right Phone): Advisory Detail & TSL Preparedness Briefing
+    // SCREEN 2 (Right Phone): Advisory Detail & TTSL Preparedness Briefing
     // =========================================================================
     if (selectedAdvisory != null) {
         val adv = selectedAdvisory!!
@@ -276,7 +276,7 @@ fun AlertsHubScreen(
                     }
                 }
 
-                // Preparedness Actions (TSL) Card
+                // Preparedness Actions (TTSL) Card
                 item {
                     Column(
                         modifier = Modifier
@@ -289,7 +289,7 @@ fun AlertsHubScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            "Preparedness Actions (TSL)",
+                            "Preparedness Actions (TTSL)",
                             color = Color(0xFFF8FAFC),
                             fontSize = 15.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -584,7 +584,7 @@ fun AlertsHubScreen(
                         )
                         if (hasVerifiedEmergency) {
                             Text(
-                                "${notice!!.region} · Tap below for live TSL emergency guidance.",
+                                "${notice!!.region} · Tap below for live TTSL emergency guidance.",
                                 color = InclusaveDesignTokens.AccentRedText,
                                 fontSize = 12.5.sp
                             )
@@ -880,7 +880,7 @@ fun AlertsHubScreen(
                                     .background(Color(0xFF1E293B))
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
-                                Text("TSL", color = Color(0xFFCBD5E1), fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("TTSL", color = Color(0xFFCBD5E1), fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         Text(

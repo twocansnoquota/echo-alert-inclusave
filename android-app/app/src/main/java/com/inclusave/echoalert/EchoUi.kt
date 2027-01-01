@@ -400,8 +400,8 @@ fun EchoSettingsScreen(
         }
         item {
             EchoSection("Sign language", "Choose how signed video is shown.") {
-                EchoChoice("Trinidad and Tobago Sign Language (TSL)", null, signCode == "TSL") { onSignCode("TSL") }
-                EchoChoice("Tobago variant (TTSL)", null, signCode == "TTSL") { onSignCode("TTSL") }
+                EchoChoice("Trinidad and Tobago Sign Language (TTSL)", null, signCode == "TTSL") { onSignCode("TTSL") }
+                EchoChoice("Tobago Regional Variant (TTSL)", null, signCode == "TTSL_TOBAGO") { onSignCode("TTSL_TOBAGO") }
                 EchoChoice("Off", "Text and captions only.", signCode == "NONE") { onSignCode("NONE") }
             }
         }
@@ -506,7 +506,7 @@ fun EchoSettingsScreen(
                 EchoNotice(
                     title = if (cdnActive) "Cloudflare R2 Edge CDN Active" else "Primary Inclusave Origin Active",
                     text = if (cdnActive) {
-                        "Streaming dual-feed TSL videos via Mission Control CDN (${InclusaveConfig.cdnProvider.uppercase()}) with 150 MB on-device cache."
+                        "Streaming dual-feed TTSL videos via Mission Control CDN (${InclusaveConfig.cdnProvider.uppercase()}) with 150 MB on-device cache."
                     } else {
                         "Connected to Inclusave core servers with 150 MB on-device media cache. External CDN can be switched centrally in Mission Control."
                     },

@@ -117,7 +117,7 @@ fun GlobalFloatingEmergencyBanner(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    "Tap banner for TSL video & details · Tap › for Alerts Hub",
+                    "Tap banner for TTSL video & details · Tap › for Alerts Hub",
                     color = Color(0xFFFEE2E2),
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -143,8 +143,8 @@ fun GlobalFloatingEmergencyBanner(
 
 /**
  * Zero-Scroll, All-Layout, All-Orientation Emergency Particulars Modal.
- * - Portrait: Live TSL Sign Interpreter video panel on top + all emergency particulars & action buttons below (0 scrolling).
- * - Landscape: Side-by-side (52% TSL Video Left / 48% Emergency Particulars & Actions Right) — 0 scrolling.
+ * - Portrait: Live TTSL Sign Interpreter video panel on top + all emergency particulars & action buttons below (0 scrolling).
+ * - Landscape: Side-by-side (52% TTSL Video Left / 48% Emergency Particulars & Actions Right) — 0 scrolling.
  */
 @Composable
 fun EmergencyParticularsModal(
@@ -159,7 +159,7 @@ fun EmergencyParticularsModal(
     val cfg = LocalConfiguration.current
     val isLandscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    // Construct a verified emergency dual-feed story with TSL interpreter video
+    // Construct a verified emergency dual-feed story with TTSL interpreter video
     val emergencyStory = remember(notice.id, notice.title, notice.actionText) {
         NewsStory(
             id = "emg-${notice.id}",
@@ -276,7 +276,7 @@ fun EmergencyParticularsModal(
                                 .background(Color(0xD9991B1B))
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
-                            Text("● LIVE TSL EMERGENCY SIGNING", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("● LIVE TTSL EMERGENCY SIGNING", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 }

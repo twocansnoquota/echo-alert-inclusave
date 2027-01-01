@@ -55,7 +55,7 @@ fun P2StudyScreen(
     onOpenSaved: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    // Grafted top-level Learn Mode: "study" (v3 TSL Study Mode) | "campaigns" (Build TTSL Together 12-Step Workflow)
+    // Grafted top-level Learn Mode: "study" (v3 TTSL Study Mode) | "campaigns" (Build TTSL Together 12-Step Workflow)
     var learnMode by remember { mutableStateOf("study") }
 
     if (learnMode == "campaigns") {
@@ -111,7 +111,7 @@ fun P2StudyScreen(
         )
     }
 
-    val signLang = story.syncManifest?.signLanguage ?: "TSL"
+    val signLang = story.syncManifest?.signLanguage ?: "TTSL"
     var segIdx by remember(story.id) { mutableStateOf(0) }
     var focusMode by remember(story.id) { mutableStateOf("sign") } // together | sign | news
     var selectedKwIdx by remember(story.id, segIdx) { mutableStateOf<Int?>(null) }
@@ -354,7 +354,7 @@ fun P2StudyScreen(
                         fontSize = 13.sp,
                         lineHeight = 18.sp
                     )
-                    // Teal-Slate TSL Gloss Chips
+                    // Teal-Slate TTSL Gloss Chips
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         keywords.forEachIndexed { idx, kw ->
                             val sel = selectedKwIdx == idx

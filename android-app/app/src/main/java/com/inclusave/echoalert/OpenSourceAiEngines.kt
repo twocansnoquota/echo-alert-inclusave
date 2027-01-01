@@ -30,7 +30,7 @@ import kotlin.math.sqrt
  * 100% Open-Source On-Device AI, Emergency Standards & Device Telemetry Suite:
  * 1. Environmental Sound Classification: YAMNet (TFLite, Apache 2.0) + PANNs CNN14-MobileNetV2 (ONNX, MIT)
  * 2. Offline Shout Speech-to-Text: Silero VAD (MIT) + whisper.cpp (MIT)
- * 3. Emergency Standards & Offline Retrieval: OASIS CAP 1.2 XML Parser (Apache 2.0) + Offline TSL Vector Index
+ * 3. Emergency Standards & Offline Retrieval: OASIS CAP 1.2 XML Parser (Apache 2.0) + Offline TTSL Vector Index
  * 4. Real-Time Device Efficiency Telemetry (Battery, Current mA, Temp, RAM, Inference Latency)
  */
 
@@ -262,8 +262,8 @@ object Cap12AlertParser {
 }
 
 /**
- * 4. Offline TSL Emergency Sign Vector Retrieval Index (sqlite-vec compatible schema)
- * Retrieves the closest Deaf-Panel-approved TSL emergency clip offline in < 50ms.
+ * 4. Offline TTSL Emergency Sign Vector Retrieval Index (sqlite-vec compatible schema)
+ * Retrieves the closest Deaf-Panel-approved TTSL emergency clip offline in < 50ms.
  */
 data class ApprovedTslClip(
     val clipId: String,
@@ -454,7 +454,7 @@ fun OpenSourceAiAndTelemetryCard(
             fontSize = 11.sp
         )
         Text(
-            "CAP 1.2 Parser: Ready • Offline TSL Vector Index: Ready • Est. AI Drain: +${"%.1f".format(telemetry.estimatedExtraDrainPctPerHr)}%/hr",
+            "CAP 1.2 Parser: Ready • Offline TTSL Vector Index: Ready • Est. AI Drain: +${"%.1f".format(telemetry.estimatedExtraDrainPctPerHr)}%/hr",
             color = Color(0xFF6EE7B7),
             fontSize = 11.sp
         )

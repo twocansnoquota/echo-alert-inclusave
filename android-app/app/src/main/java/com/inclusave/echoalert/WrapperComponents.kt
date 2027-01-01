@@ -368,7 +368,7 @@ fun ProtectedStreamVideoPlayer(
 }
 
 /**
- * Dual-Pane Synchronized Subject + TSL Signer Video Player (used by P2StudyScreen & Split Views).
+ * Dual-Pane Synchronized Subject + TTSL Signer Video Player (used by P2StudyScreen & Split Views).
  */
 @Composable
 fun SideBySideVideoPlayer(
@@ -384,7 +384,7 @@ fun SideBySideVideoPlayer(
     modifier: Modifier = Modifier
 ) {
     val cues = story.syncManifest?.cues.orEmpty()
-    val signLang = story.syncManifest?.signLanguage ?: "TSL"
+    val signLang = story.syncManifest?.signLanguage ?: "TTSL"
     var positionMs by remember(story.id) { mutableStateOf(0L) }
     val activeCue: SyncCue? = remember(cues, positionMs, externalSeekMs) {
         val effMs = externalSeekMs ?: positionMs
@@ -969,7 +969,7 @@ fun LeadStoryCard(
     val pipW = if (signZoomMode == 1) 152.dp else 104.dp
     val pipH = if (signZoomMode == 1) 104.dp else 70.dp
     val cues = story.syncManifest?.cues.orEmpty()
-    val signLang = story.syncManifest?.signLanguage ?: "TSL"
+    val signLang = story.syncManifest?.signLanguage ?: "TTSL"
     var subjectPosMs by remember(story.id) { mutableStateOf(0L) }
     val activeCue: SyncCue? = remember(cues, subjectPosMs) {
         if (cues.isEmpty()) null else {
@@ -1023,7 +1023,7 @@ fun LeadStoryCard(
             }
             return@Column
         }
-        // Accessible Side-by-Side Dual Video Playback Mode (Subject Video + Same TSL Interpreter Video Side-by-Side)
+        // Accessible Side-by-Side Dual Video Playback Mode (Subject Video + Same TTSL Interpreter Video Side-by-Side)
         if (heroSideBySide) {
             Box(
                 modifier = Modifier
@@ -1094,7 +1094,7 @@ fun LeadStoryCard(
             return@Column
         }
         // Default Dual-Feed Stage on Home: Portrait stacks Interpreter BELOW Subject (330.dp);
-        // Landscape ALWAYS dedicates 100% of stage space to the live dual-video box (never wastes space on static TSL Docked band)
+        // Landscape ALWAYS dedicates 100% of stage space to the live dual-video box (never wastes space on static TTSL Docked band)
         val useNormalSplit = isLandscape || signZoomMode != 2
         Box(
             modifier = Modifier
@@ -1191,10 +1191,10 @@ fun LeadStoryCard(
                                     .background(Color(0xFF0284C7))
                                     .padding(horizontal = 4.dp, vertical = 1.dp)
                             ) {
-                                Text("TSL", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("TTSL", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                             Text(
-                                "TSL Unavail\nCaptions On",
+                                "TTSL Unavail\nCaptions On",
                                 color = Color.White,
                                 fontSize = 12.sp,
                                 lineHeight = 12.sp,
@@ -1204,7 +1204,7 @@ fun LeadStoryCard(
                     } else {
                         Image(
                             painter = painterResource(id = R.drawable.img_pip_tsl_indo_trini),
-                            contentDescription = "Simulated TSL Sign Language Interpreter",
+                            contentDescription = "Simulated TTSL Sign Language Interpreter",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -1216,7 +1216,7 @@ fun LeadStoryCard(
                                 .background(Color(0xCC0284C7))
                                 .padding(horizontal = 4.dp, vertical = 1.dp)
                         ) {
-                            Text(if (signZoomMode == 1) "TSL 1.5x" else "TSL", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(if (signZoomMode == 1) "TTSL 1.5x" else "TTSL", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1235,7 +1235,7 @@ fun LeadStoryCard(
                 }
             }
         }
-        // PORTRAIT FLAGSHIP CALM DECK — 100% BELOW THE UNOBSTRUCTED SPLIT-SCREEN VIDEO & TSL SIGNER
+        // PORTRAIT FLAGSHIP CALM DECK — 100% BELOW THE UNOBSTRUCTED SPLIT-SCREEN VIDEO & TTSL SIGNER
         if (!isLandscape) {
             Column(
                 modifier = Modifier
@@ -1257,7 +1257,7 @@ fun LeadStoryCard(
                             .padding(horizontal = 9.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            if (story.showLiveBadge) "● LIVE · TSL" else "TSL SIGNED",
+                            if (story.showLiveBadge) "● LIVE · TTSL" else "TTSL SIGNED",
                             color = Color(0xFF99F6E4),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1398,7 +1398,7 @@ fun LeadStoryCard(
                 }
             }
         }
-        // Landscape dedicates 100% of its height directly to the live Dual-Feed Interpreter Video (no static TSL Docked band)
+        // Landscape dedicates 100% of its height directly to the live Dual-Feed Interpreter Video (no static TTSL Docked band)
     }
 }
 
@@ -1849,7 +1849,7 @@ fun CommunityNewsSection(
                             .background(Color(0xCC0B101B))
                             .padding(horizontal = 4.dp, vertical = 1.dp)
                     ) {
-                        Text("TSL", color = Color(0xFF99F6E4), fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text("TTSL", color = Color(0xFF99F6E4), fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Column(
@@ -2024,7 +2024,7 @@ fun InclusafeAlertDropdownPanel(
 ) {
     val activeAction = panelSpec.actions.find { it.id == panelActionId }
     val activePanelVideoUrl = activeAction?.videoUrl ?: panelSpec.defaultVideoUrl
-    val activeCaption = if (activeAction != null) "${activeAction.label} (TSL Alert Guide)" else "${notice.title} — TSL Guide"
+    val activeCaption = if (activeAction != null) "${activeAction.label} (TTSL Alert Guide)" else "${notice.title} — TTSL Guide"
     val linkedList = panelSpec.linkedStories
     val newsStory = if (linkedList.isNotEmpty()) linkedList[alertNewsIdx % linkedList.size] else null
 
@@ -2080,7 +2080,7 @@ fun InclusafeAlertDropdownPanel(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // 2. Immediately Below Banner: Linked Breaking/Emergency News Item (when available), OR TSL Action Guide Player
+                // 2. Immediately Below Banner: Linked Breaking/Emergency News Item (when available), OR TTSL Action Guide Player
                 if (activeAction != null || newsStory == null) {
                     Box(
                         modifier = Modifier
@@ -2155,7 +2155,7 @@ fun InclusafeAlertDropdownPanel(
                                 .background(Brush.verticalGradient(listOf(Color(0xFFBFDBFE), Color(0xFF60A5FA))))
                                 .padding(horizontal = 10.dp, vertical = 3.dp)
                         ) {
-                            Text("TSL", color = Color(0xFF05162D), fontWeight = FontWeight.Black, fontSize = 12.sp)
+                            Text("TTSL", color = Color(0xFF05162D), fontWeight = FontWeight.Black, fontSize = 12.sp)
                         }
                         Text(
                             activeCaption,
@@ -2199,7 +2199,7 @@ fun InclusafeAlertDropdownPanel(
                                 Text("• LIVE", color = EchoStyle.liveText, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                             }
                         }
-                        // Top-right TSL PiP box
+                        // Top-right TTSL PiP box
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
@@ -2211,7 +2211,7 @@ fun InclusafeAlertDropdownPanel(
                         ) {
                             if (tslUnavailable || !newsStory.tslApproved) {
                                 Text(
-                                    "TSL Unavail\nCaptions On",
+                                    "TTSL Unavail\nCaptions On",
                                     color = Color.White,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
@@ -2220,7 +2220,7 @@ fun InclusafeAlertDropdownPanel(
                             } else {
                                 Image(
                                     painter = painterResource(id = R.drawable.img_pip_tsl_indo_trini),
-                                    contentDescription = "TSL Sign Language Interpreter",
+                                    contentDescription = "TTSL Sign Language Interpreter",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -2233,7 +2233,7 @@ fun InclusafeAlertDropdownPanel(
                                     .background(Color(0xFF38BDF8))
                                     .padding(horizontal = 5.dp, vertical = 1.dp)
                             ) {
-                                Text("TSL", color = Color(0xFF041428), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                Text("TTSL", color = Color(0xFF041428), fontSize = 12.sp, fontWeight = FontWeight.Black)
                             }
                         }
                         // Bottom Scrim + Headline + Summary + Dots
@@ -2327,7 +2327,7 @@ fun InclusafeAlertDropdownPanel(
                                         .clip(RoundedCornerShape(18.dp))
                                         .background(tileBrush)
                                         .border(borderWidth, borderCol, RoundedCornerShape(18.dp))
-                                        .semantics { contentDescription = "${act.label}. Single tap or long press to toggle TSL video preview; double tap to play in alert panel" },
+                                        .semantics { contentDescription = "${act.label}. Single tap or long press to toggle TTSL video preview; double tap to play in alert panel" },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (isPreview) {
@@ -2347,7 +2347,7 @@ fun InclusafeAlertDropdownPanel(
                                                 .background(Color(0xFF60A5FA))
                                                 .padding(horizontal = 6.dp, vertical = 1.dp)
                                         ) {
-                                            Text("TSL", color = Color(0xFF05162D), fontWeight = FontWeight.Black, fontSize = 12.sp)
+                                            Text("TTSL", color = Color(0xFF05162D), fontWeight = FontWeight.Black, fontSize = 12.sp)
                                         }
                                         Text(
                                             "SIGNING • 2x TAP FULL",
@@ -2589,7 +2589,7 @@ fun StoryListCard(
 ) {
     if (isSideBySidePlaying) {
         // Inline Side-by-Side Accessible Play Mode inside the maintained story card:
-        // Subtitle collapses away; Subject Video expands across card width minus right-side TSL Interpreter video.
+        // Subtitle collapses away; Subject Video expands across card width minus right-side TTSL Interpreter video.
         Column(
             modifier = modifier
                 .padding(horizontal = 4.dp, vertical = 3.dp)
@@ -2691,7 +2691,7 @@ fun StoryListCard(
                             modifier = Modifier.fillMaxSize()
                         )
                         Text(
-                            "TSL",
+                            "TTSL",
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -2708,7 +2708,7 @@ fun StoryListCard(
         return
     }
     if (!isLandscape) {
-        // Portrait Flagship 2-Up Top Story Card (Matches v3 Showcase: clean photo + subtle TSL pill + crisp 2-line title below)
+        // Portrait Flagship 2-Up Top Story Card (Matches v3 Showcase: clean photo + subtle TTSL pill + crisp 2-line title below)
         Column(
             modifier = modifier
                 .clip(RoundedCornerShape(13.dp))
@@ -2736,7 +2736,7 @@ fun StoryListCard(
                             .background(Color(0xCC0B101B))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text("TSL", color = Color(0xFFF8FAFC), fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp)
+                        Text("TTSL", color = Color(0xFFF8FAFC), fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp)
                     }
                 }
                 if (story.duration != null) {
@@ -2874,12 +2874,12 @@ fun StoryListCard(
             } else {
                 Image(
                     painter = painterResource(id = R.drawable.img_pip_tsl_indo_trini),
-                    contentDescription = "TSL PiP Interpreter",
+                    contentDescription = "TTSL PiP Interpreter",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().alpha(if (pipInlayMode == "blur") 0.36f else 1f)
                 )
                 Text(
-                    "TSL",
+                    "TTSL",
                     color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,

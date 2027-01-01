@@ -234,7 +234,7 @@ object WrapperApiClient {
                     }
                 }
                 SyncManifest(
-                    signLanguage = mj.optString("sign_language", "TSL"),
+                    signLanguage = mj.optString("sign_language", "TTSL"),
                     gateStatus = mj.optString("gate_status", "VERIFIED_STREAMABLE"),
                     unsignedCueCount = mj.optInt("unsigned_cue_count", 0),
                     cues = cues

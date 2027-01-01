@@ -47,7 +47,7 @@ class EchoPrefs private constructor(context: Context) {
     private val sp = context.applicationContext.getSharedPreferences("echo_alert_prefs", Context.MODE_PRIVATE)
 
     var signCode: String
-        get() = sp.getString("signCode", "TSL") ?: "TSL"
+        get() = sp.getString("signCode", "TTSL") ?: "TTSL"
         set(value) { sp.edit().putString("signCode", value).apply() }
 
     var captionsEnabled: Boolean
@@ -373,7 +373,7 @@ object EchoNotify {
                 setShowBadge(true)
             }
             val chCommunity = NotificationChannel(CHANNEL_COMMUNITY, "Community & Signed News", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Verified community updates and new TSL signed news bulletins."
+                description = "Verified community updates and new TTSL signed news bulletins."
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 150)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -480,7 +480,7 @@ object EchoNotify {
             val n = NotificationCompat.Builder(context, CHANNEL_WEATHER_TRAFFIC)
                 .setSmallIcon(R.drawable.ic_launcher)
                 .setContentTitle("Advisory: ${condition.label}")
-                .setContentText(condition.detail.ifBlank { "Tap to view details and TSL guidance." })
+                .setContentText(condition.detail.ifBlank { "Tap to view details and TTSL guidance." })
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(pi)

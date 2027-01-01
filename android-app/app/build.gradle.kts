@@ -13,7 +13,7 @@ android {
         targetSdk = 34
         versionCode = 2
         versionName = "2.0.0-cinematic"
-        buildConfigField("String", "API_BASE_URL", "\"https://tunnel.cheknapp.com/echo-alert\"")
+        buildConfigField("String", "API_BASE_URL", "\"https://missioncontrol.inclusave.org\"")
     }
 
     buildTypes {
@@ -22,7 +22,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            buildConfigField("String", "API_BASE_URL", "\"https://tunnel.cheknapp.com/echo-alert\"")
+            buildConfigField("String", "API_BASE_URL", "\"https://missioncontrol.inclusave.org\"")
         }
     }
 
