@@ -13,7 +13,7 @@ android {
         targetSdk = 34
         versionCode = 2
         versionName = "2.0.0-cinematic"
-        buildConfigField("String", "API_BASE_URL", "\"http://192.168.100.143:8122\"")
+        buildConfigField("String", "API_BASE_URL", "\"https://tunnel.cheknapp.com/echo-alert\"")
     }
 
     buildTypes {
