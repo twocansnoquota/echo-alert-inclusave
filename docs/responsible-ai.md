@@ -20,9 +20,10 @@ In Trinidad & Tobago, Deaf and Hard-of-Hearing (DHH) citizens face two life-safe
 ## 4. Bias, Linguistic Sovereignty & Affected Groups
 Commercial speech and sign AI models are overwhelmingly trained on US English and ASL, risking linguistic erasure of Trinidad & Tobago Sign Language (TSL / TTSL) and local Creole. By keeping the entire pipeline 100% open-source, locally runnable, and governed by a **Deaf Panel Review Queue**, local Deaf reviewers retain authority over TSL glosses, non-manual markers, and cultural accuracy.
 
-## 5. Privacy-by-Design
-- **Zero Cloud Audio Upload:** All microphone PCM frames in the Ambient Sound Listener and opt-in YAMNet/PANNs/Silero VAD/whisper.cpp modules are processed strictly in volatile RAM on the user's device. No raw audio is written to disk or transmitted to any server.
-- **No Personal Data in Demo Build:** All bundled stories, alerts, and user records are synthetic demonstration fixtures.
+## 5. Privacy-by-Design & User Data Rights (Audited in `INCLUSAVE_HARDCODE_SECURITY_AUDIT.md`)
+- **On-Device First (Zero Continuous Cloud Audio):** All microphone PCM frames in the Ambient monitor and opt-in YAMNet/PANNs/Silero VAD/whisper.cpp modules are processed strictly in volatile RAM on the user's device. Continuous audio is never written to disk or streamed to any server.
+- **Spectral-Fingerprint-First Classification & Zero-Retention Contract:** When a user opts in to identify an unknown household sound via `POST /api/ambient/classify`, the app defaults to sending **non-reconstructible acoustic summary features** (dominant frequency, RMS dB) rather than voice audio, enforces explicit **one-time per-submission consent** that automatically resets after every send, and honors a strict `X-Inclusave-Retention: zero-retention` server contract with immediate local buffer purge.
+- **Server-Driven Governance & No Personal Data in Demo Build:** Feature flags (`GET /api/config`) cleanly gate optional modules (e.g. `Learn` & `Campaigns` preserved in code but deactivated in the streamlined demo build), and all bundled stories, alerts, and user records are synthetic demonstration fixtures.
 
 ## 6. Transparency & Human Oversight
 - **Mandatory Human Authority:** AI cannot publish emergency alerts or TSL captions autonomously. Emergency issuance is restricted to authorized human `CURATOR`/`SUPERVISOR` roles, and every editorial/alert mutation is recorded in a tamper-evident SHA-256 hash-chained `audit_event_log`.

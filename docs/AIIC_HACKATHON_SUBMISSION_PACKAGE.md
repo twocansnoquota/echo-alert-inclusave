@@ -14,30 +14,31 @@
 
 | Official AIIC Deliverable | Status | Artifact / Location |
 |---|---|---|
-| **1. Working End-to-End Prototype** | **Verified Live** | Native Android APK (`android-app/`, verified on Samsung Galaxy A12 `SM_A125M` at `60 fps` / `15 ms` GPU) + Mobile Web PWA & CMS (`backend/app.py`, `http://127.0.0.1:8121/`) |
-| **2. Open-Source Git Repo + `README.md` + Apache 2.0 / CC BY 4.0** | **Pushed** | `https://github.com/twocansnoquota/echo-alert-inclusave` (`README.md`, `LICENSE`, `LICENSE-DOCS`, `THIRD_PARTY_LICENSES.md`) |
+| **1. Working End-to-End Prototype** | **Verified Live (`v2.0.0-cinematic`)** | Native Android APK (`android-app/`, verified on Samsung Galaxy A12 `SM_A125M` with zero crashes) + Mobile Web PWA & 10-Screen Mission Control CMS (`backend/app.py`, `/mission_control.html`) |
+| **2. Open-Source Git Repo + `README.md` + Apache 2.0 / CC BY 4.0** | **Pushed (`243cbfe`+)** | `https://github.com/twocansnoquota/echo-alert-inclusave` (`README.md`, `LICENSE`, `LICENSE-DOCS`, `THIRD_PARTY_LICENSES.md`) |
 | **3. Solution Brief (Max 3 Pages)** | **Ready (2 Pages)** | [docs/solution-brief.pdf](solution-brief.pdf) + Section 3 below |
-| **4. Technical Note** | **Ready** | [docs/technical-note.md](technical-note.md) + [docs/DEVICE_EFFICIENCY_TELEMETRY_BASELINE.md](DEVICE_EFFICIENCY_TELEMETRY_BASELINE.md) + [docs/ADVERSARIAL_BACKEND_AUDIT_REPORT.md](ADVERSARIAL_BACKEND_AUDIT_REPORT.md) |
-| **5. Responsible AI & Inclusion Statement** | **Ready** | [docs/responsible-ai.md](responsible-ai.md) + Section 5 below |
+| **4. Technical Note & Security Audits** | **Ready (Updated v2.0)** | [docs/technical-note.md](technical-note.md) + [docs/INCLUSAVE_HARDCODE_SECURITY_AUDIT.md](INCLUSAVE_HARDCODE_SECURITY_AUDIT.md) + [docs/DEVICE_EFFICIENCY_TELEMETRY_BASELINE.md](DEVICE_EFFICIENCY_TELEMETRY_BASELINE.md) + [docs/ADVERSARIAL_BACKEND_AUDIT_REPORT.md](ADVERSARIAL_BACKEND_AUDIT_REPORT.md) |
+| **5. Responsible AI & Inclusion Statement** | **Ready (Updated v2.0)** | [docs/responsible-ai.md](responsible-ai.md) + Section 5 below |
 | **6. YouTube Demo Video (Max 3 Minutes)** | **Storyboard & Script Ready** | Section 6 below (Inclusave-first Intro + 90s live beats + Punchy Outro; link pending team recording) |
-| **7. Live Pitch & Demo** | **Ready** | [docs/ECHO_ALERT_PITCH_DECK_BLUEPRINT.md](ECHO_ALERT_PITCH_DECK_BLUEPRINT.md) |
-| **8. Submission Centre Draft (`aiicentre.com`)** | **Saved as Draft** | Title, 238-word Explanation, GitHub URL, and all 6 repo checkboxes saved (YouTube URL left blank; final `Submit project` reserved for team review) |
+| **7. Live Pitch & Demo + v2.0 Visual Proofs** | **Ready** | [docs/ECHO_ALERT_PITCH_DECK_BLUEPRINT.md](ECHO_ALERT_PITCH_DECK_BLUEPRINT.md) + `v2.0` Home, Dual-Feed Player, Alerts Hub, and Mission Control CMS captures |
+| **8. Submission Centre Draft (`aiicentre.com`)** | **Updated Draft** | Title, ~265-word v2.0 Explanation, GitHub URL, and all 6 repo checkboxes saved (YouTube URL left blank; final `Submit project` reserved for team review) |
 
 ---
 
-## 2. Submission Centre Copy (Saved Draft — Verified ≤ 300 Words)
+## 2. Submission Centre Copy (Updated v2.0 Draft — Verified ≤ 300 Words)
 
-- **Project Title (79/150 chars):**  
-  `Echo Alert × Inclusave — Accessible Emergency Alerting & Dual-Feed TSL Platform` *(can also be set to `Inclusave — Accessible Dual-Feed TSL Media & Echo Alert Emergency Platform` before final submit)*
-- **Project Explanation (238/300 words):**
-  > Echo Alert × Inclusave is an open-source, Deaf and Hard-of-Hearing (DHH)-first emergency alerting, environmental sound awareness, and dual-feed Trinidad & Tobago Sign Language (TSL) platform built for citizens across Trinidad & Tobago.
+- **Project Title (74/150 chars):**  
+  `Inclusave — Accessible Dual-Feed TSL Media & Echo Alert Emergency Platform`
+- **Project Explanation (~265/300 words):**
+  > Inclusave (powered by Echo Alert) is an open-source, Deaf and Hard-of-Hearing (DHH)-first civic media, privacy-first Ambient AI, and emergency alerting platform built for Trinidad & Tobago and exportable to 32+ territories via XML language packs.
   >
-  > Audio-only sirens, smoke alarms, and radio broadcasts routinely exclude DHH citizens during flash floods, tropical waves, and household emergencies, while everyday civic news rarely provides synchronized TSL alongside readable captions. Echo Alert × Inclusave bridges both gaps in a single calm-by-default Android (Jetpack Compose + Media3) and Mobile Web PWA experience.
+  > Audio-only sirens, smoke alarms, and radio broadcasts routinely exclude DHH citizens during flash floods and household emergencies, while daily news rarely pairs synchronized Trinidad & Tobago Sign Language (TSL) with readable captions. Inclusave v2.0 unites both in a Cinematic Dark Glass Android app (Jetpack Compose + Media3), Mobile Web PWA, and 10-screen Mission Control CMS.
   >
   > Key Capabilities:
-  > - Universal Dual-Feed Video Player: Synchronized Subject and TSL Interpreter feeds across Home, Story Reader, Learn, and Alerts Hub—featuring landscape side-by-side and portrait Top & Bottom stacking in any order, resizable split sliders, independent tap-to-pause/replay with zero-lag resync, Before/After Upres comparison, Cinema Mode, and literal below-video closed captions (S/M/L, TSL/Audio/Both, high-contrast Amber, TSL Gloss) that never obscure signing.
-  > - Verified Life-Safety Alerting: Reserves bright red strictly for verified emergencies, enforces Photosensitivity Safe Mode, and delivers < 1s Server-Sent Events push with HMAC-SHA256 signatures, alarm-priority haptics, lock-screen alerts, and offline-queued two-way SOS with SMS fallback.
-  > - Privacy-First On-Device AI & Standards: Low-power 16 kHz Goertzel DSP listens locally for alarms, sirens, and doorbells with zero cloud audio upload, paired with opt-in, battery-gated YAMNet (TFLite), PANNs (ONNX), and Silero VAD + whisper.cpp shout captioning, an OASIS CAP 1.2 XML parser, < 50 ms Offline TSL Emergency Vector retrieval, and a human-in-the-loop Deaf Panel Review Queue.
+  > - Universal Dual-Feed Player: Smooth spring-animated transitions between Portrait Top/Bottom stacking and Landscape side-by-side split screen (with auto-collapsing story rail and a right-edge swipe drawer), draggable split sliders, independent tap-to-pause with micro-rate zero-chop sync, sleek YouTube-style dark settings, DHH-first Video Comments + Emoji Pack, and literal below-video captions (S/M/L, TSL/Audio/Both, Amber, TSL Gloss) that never obscure signing hands.
+  > - Verified Echo Alert Engine: Calm-by-default UI reserving red strictly for verified emergencies, territory-aware emergency relay (999/911/112), Photosensitivity Safe Mode, < 1s HMAC-signed SSE push, alarm haptics, offline-queued SOS, and OASIS CAP 1.2 + < 50 ms Offline TSL Emergency Vector retrieval.
+  > - Privacy-by-Design Ambient AI & Architecture: Runs on-device first (16 kHz DSP + opt-in battery-gated YAMNet, PANNs, Silero VAD + whisper.cpp). Optional sound classification defaults to non-reconstructible Spectral Fingerprints (no voice recorded), enforces per-submission auto-resetting consent and zero server retention (/api/ambient/classify), and supports server-driven feature flags (/api/config).
+  > - Scope Disclosure: Contextual TSL Learn and Community Campaigns modules are built and preserved in the repo behind server-driven feature flags, intentionally deactivated in the streamlined judging build to focus evaluation on core Dual-Feed Media, Echo Alert, Ambient AI, and Mission Control CMS.
 
 ---
 
