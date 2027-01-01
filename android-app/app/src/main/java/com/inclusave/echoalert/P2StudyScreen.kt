@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 data class P2KeywordItem(
     val word: String,
@@ -70,7 +73,7 @@ fun P2StudyScreen(
                 focusDimmed = false,
                 isLandscape = false,
                 fullLandscapeNav = false,
-                showLabels = true,
+                showLabels = EchoStyle.navLabels,
                 alertsTrayOpen = false,
                 savedCount = savedLearningKeys.size,
                 onSelectTab = { tab ->
@@ -112,8 +115,8 @@ fun P2StudyScreen(
     var segIdx by remember(story.id) { mutableStateOf(0) }
     var focusMode by remember(story.id) { mutableStateOf("sign") } // together | sign | news
     var selectedKwIdx by remember(story.id, segIdx) { mutableStateOf<Int?>(null) }
-    var isPlaying by remember(story.id) { mutableStateOf(true) }
-    var isPaused by remember(story.id) { mutableStateOf(false) }
+    var isPlaying by remember(story.id) { mutableStateOf(false) }
+    var isPaused by remember(story.id) { mutableStateOf(true) }
     var slowSpeed by remember(story.id) { mutableStateOf(true) }
     var loopOn by remember(story.id) { mutableStateOf(true) }
     var ccOn by remember(story.id) { mutableStateOf(true) }
@@ -382,14 +385,37 @@ fun P2StudyScreen(
                         }
                     }
 
-                    Text("Key Signs", color = Color(0xFFF8FAFC), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
+                    Text("Key Signs · Tap frame to inspect enlarged", color = Color(0xFFF8FAFC), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
+                    var popoutKwIdx by remember(story.id) { mutableStateOf<Int?>(null) }
+                    var popoutSlowMo by remember { mutableStateOf(false) }
+
+                    // Complementary Luminous Electric Cyan-Teal 3D Beveled Rim (mirrors Build TTSL purple glass aesthetic in Learn-screen palette)
+                    val keySignLuminousRim = remember {
+                        Brush.linearGradient(
+                            listOf(
+                                Color(0xFFCCFBF1),
+                                Color(0xFF22D3EE),
+                                Color(0xFF0284C7),
+                                Color(0xFF5EEAD4)
+                            )
+                        )
+                    }
+                    val keySignInnerHighlight = remember {
+                        Brush.verticalGradient(
+                            listOf(Color(0x55E0F2FE), Color.Transparent, Color(0x66064E63))
+                        )
+                    }
+
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         keywords.forEachIndexed { idx, kw ->
                             val sel = selectedKwIdx == idx
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clickable { selectedKwIdx = if (sel) null else idx },
+                                    .clickable {
+                                        selectedKwIdx = idx
+                                        popoutKwIdx = idx
+                                    },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -397,8 +423,23 @@ fun P2StudyScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .aspectRatio(0.95f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .border(if (sel) 1.5.dp else 0.7.dp, if (sel) Color(0xFF38BDF8) else Color(0x2894A3B8), RoundedCornerShape(10.dp))
+                                        .then(
+                                            if (sel) {
+                                                Modifier
+                                                    .shadow(
+                                                        elevation = 10.dp,
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        ambientColor = Color(0xFF22D3EE),
+                                                        spotColor = Color(0xFF06B6D4)
+                                                    )
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .border(2.4.dp, keySignLuminousRim, RoundedCornerShape(12.dp))
+                                            } else {
+                                                Modifier
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .border(0.8.dp, Color(0x3394A3B8), RoundedCornerShape(12.dp))
+                                            }
+                                        )
                                 ) {
                                     Image(
                                         painter = painterResource(id = kw.thumbRes),
@@ -406,43 +447,233 @@ fun P2StudyScreen(
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
                                     )
+                                    if (sel) {
+                                        // Luminous beveled inner specular glow
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(2.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .border(0.8.dp, Color(0x88E0F2FE), RoundedCornerShape(10.dp))
+                                                .background(keySignInnerHighlight)
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(4.dp)
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(Color(0xB808111F))
+                                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                                    ) {
+                                        Text("⤢", color = if (sel) Color(0xFF67E8F9) else Color(0xFFCBD5E1), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
-                                Text(kw.gloss, color = Color(0xFFCBD5E1), fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    kw.gloss,
+                                    color = if (sel) Color(0xFF67E8F9) else Color(0xFFCBD5E1),
+                                    fontSize = 10.sp,
+                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    // Maximized Key Sign Inspection Popout Frame (enlarged for DHH sign articulation review)
+                    val popKw = popoutKwIdx?.let { keywords.getOrNull(it) }
+                    if (popKw != null) {
+                        Dialog(
+                            onDismissRequest = { popoutKwIdx = null },
+                            properties = DialogProperties(usePlatformDefaultWidth = false)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.92f)
+                                    .shadow(
+                                        elevation = 22.dp,
+                                        shape = RoundedCornerShape(22.dp),
+                                        ambientColor = Color(0xFF22D3EE),
+                                        spotColor = Color(0xFF06B6D4)
+                                    )
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color(0xFF0D2238), Color(0xFF091322), Color(0xFF060B14))
+                                        )
+                                    )
+                                    .border(2.5.dp, keySignLuminousRim, RoundedCornerShape(22.dp))
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            popKw.gloss,
+                                            color = Color.White,
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = (-0.3).sp
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(99.dp))
+                                                .background(Color(0xFF164E63))
+                                                .border(0.8.dp, Color(0xFF67E8F9), RoundedCornerShape(99.dp))
+                                                .padding(horizontal = 9.dp, vertical = 3.dp)
+                                        ) {
+                                            Text("$signLang KEY SIGN", color = Color(0xFFCFFAFE), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF141E30))
+                                            .border(1.dp, Color(0x4467E8F9), CircleShape)
+                                            .clickable { popoutKwIdx = null },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("✕", color = Color(0xFFE2E8F0), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+
+                                // Enlarged Sign Action Inspection Frame with Luminous Beveled Rim
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(265.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(Color(0xFF060B14))
+                                        .border(2.dp, keySignLuminousRim, RoundedCornerShape(16.dp))
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = popKw.thumbRes),
+                                        contentDescription = "${popKw.gloss} enlarged sign frame",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(Color(0x2867E8F9), Color.Transparent, Color(0x99060B14))
+                                                )
+                                            )
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomStart)
+                                            .fillMaxWidth()
+                                            .padding(10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(if (popoutSlowMo) Color(0xFF0E7490) else Color(0xCC0B1120))
+                                                .border(1.dp, Color(0x8867E8F9), RoundedCornerShape(8.dp))
+                                                .clickable { popoutSlowMo = !popoutSlowMo }
+                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        ) {
+                                            Text(
+                                                if (popoutSlowMo) "● Inspect 0.5x Slow" else "Inspect 1.0x",
+                                                color = Color(0xFFE0F2FE),
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        Text(
+                                            "${popKw.startSec}s – ${popKw.endSec}s",
+                                            color = Color(0xFF99F6E4),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+
+                                // Articulation & Meaning Guide
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0xFF0D1726))
+                                        .border(0.8.dp, Color(0x3322D3EE), RoundedCornerShape(12.dp))
+                                        .padding(11.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text("Meaning: ${popKw.meaning}", color = Color(0xFFF8FAFC), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Handshape & Motion: ${popKw.handshape}", color = Color(0xFFCBD5E1), fontSize = 12.sp, lineHeight = 16.sp)
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(if (isSaved) Color(0xFF134E4A) else Color(0xFF0E7490))
+                                            .border(1.dp, Color(0xFF5EEAD4), RoundedCornerShape(12.dp))
+                                            .clickable { onToggleSaveSegment(saveKey) }
+                                            .padding(vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            if (isSaved) "★ Saved to Deck" else "☆ Save Sign",
+                                            color = Color.White,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Color(0xFF141B2D))
+                                            .border(1.dp, Color(0x4494A3B8), RoundedCornerShape(12.dp))
+                                            .clickable { popoutKwIdx = null }
+                                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("Close", color = Color(0xFFE2E8F0), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // Grafted Build TTSL Together Campaign Banner inside Learn Activity
+            // Build TTSL Together · Campaigns Official Luminous Banner Button (Image 1)
             item {
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF3B1A6E), Color(0xFF141B2D))))
-                        .border(0.8.dp, Color(0x55A855F7), RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .clickable { learnMode = "campaigns" }
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("COMMUNITY CAMPAIGNS · 12 STEPS", color = Color(0xFFD8B4FE), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp)
-                        Text("Build TTSL Together", color = Color(0xFFF8FAFC), fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Everyday Words – Phase 1 · 128 of 250 words (51%)", color = Color(0xFFCBD5E1), fontSize = 12.sp)
-                    }
-                    Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(Color(0xFF7C3AED)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.ChevronRight, contentDescription = "Open Campaigns", tint = Color.White, modifier = Modifier.size(18.dp))
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.btn_build_ttsl_campaigns),
+                        contentDescription = "Build TTSL Together · Campaigns — Record signs, vote on consensus & grow the TTSL Dictionary",
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
 
-        // 3. Unified Matte-Obsidian Bottom Navbar (100% Match)
+        // 3. Unified Matte-Obsidian Bottom Navbar (Icon-Only by Default, Controlled by Settings)
         PrimaryBottomBarWithHamburger(
             selectedTab = "Learn",
             hasActiveAlert = hasActiveAlert,
@@ -450,7 +681,7 @@ fun P2StudyScreen(
             focusDimmed = false,
             isLandscape = false,
             fullLandscapeNav = false,
-            showLabels = true,
+            showLabels = EchoStyle.navLabels,
             alertsTrayOpen = false,
             savedCount = savedLearningKeys.size,
             onSelectTab = { tab ->

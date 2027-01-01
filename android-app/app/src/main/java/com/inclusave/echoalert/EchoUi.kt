@@ -56,9 +56,9 @@ object EchoTheme {
     )
 }
 
-private val CardShape = RoundedCornerShape(16.dp)
-private val ChipSelectedFill = Color(0xFF0B3A63)
-private val ChipIdleFill = Color(0x1A93C5FD)
+private val CardShape = RoundedCornerShape(10.dp)
+private val ChipSelectedFill = Color(0xFF27272A)
+private val ChipIdleFill = Color(0xFF141416)
 
 @Composable
 fun EchoSection(title: String, subtitle: String? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -66,15 +66,16 @@ fun EchoSection(title: String, subtitle: String? = null, content: @Composable Co
         Modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(InclusaveTokens.PanelNavy)
-            .border(1.dp, InclusaveTokens.StrokeLight, CardShape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .background(Color(0xFF0F0F0F))
+            .border(0.8.dp, Color(0xFF262626), CardShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color(0xFFF4F4F5), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.1).sp)
         if (subtitle != null) {
-            Text(subtitle, color = InclusaveTokens.TextMuted, fontSize = 14.sp)
+            Text(subtitle, color = Color(0xFFA1A1AA), fontSize = 11.sp, lineHeight = 15.sp)
         }
+        HorizontalDivider(color = Color(0xFF222222), thickness = 0.6.dp)
         content()
     }
 }
@@ -84,26 +85,26 @@ fun EchoToggleRow(title: String, detail: String?, checked: Boolean, enabled: Boo
     Row(
         Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 42.dp)
             .alpha(if (enabled) 1f else 0.5f)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            if (detail != null) Text(detail, color = InclusaveTokens.TextMuted, fontSize = 14.sp)
+            Text(title, color = Color(0xFFF4F4F5), fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+            if (detail != null) Text(detail, color = Color(0xFF9CA3AF), fontSize = 11.sp, lineHeight = 14.sp)
         }
-        Text(if (checked) "On" else "Off", color = if (checked) InclusaveTokens.AccentCyan else InclusaveTokens.TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(if (checked) "On" else "Off", color = if (checked) InclusaveDesignTokens.AccentCyan else Color(0xFF71717A), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         Switch(
             checked = checked,
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = Color(0xFF0A6FC2),
-                uncheckedThumbColor = Color(0xFFB8C7D9),
-                uncheckedTrackColor = Color(0xFF12294A)
+                checkedTrackColor = Color(0xFF10B981),
+                uncheckedThumbColor = Color(0xFFA1A1AA),
+                uncheckedTrackColor = Color(0xFF27272A)
             )
         )
     }
@@ -111,31 +112,25 @@ fun EchoToggleRow(title: String, detail: String?, checked: Boolean, enabled: Boo
 
 @Composable
 fun EchoChoice(label: String, detail: String? = null, selected: Boolean, onSelect: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(8.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
+            .defaultMinSize(minHeight = 40.dp)
             .clip(shape)
             .background(if (selected) ChipSelectedFill else ChipIdleFill)
-            .border(if (selected) 2.dp else 1.dp, if (selected) InclusaveTokens.AccentCyan else InclusaveTokens.StrokeLight, shape)
+            .border(0.8.dp, if (selected) InclusaveDesignTokens.AccentCyan else Color(0xFF262626), shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Box(
-            Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .border(2.dp, if (selected) InclusaveTokens.AccentCyan else InclusaveTokens.TextMuted, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(InclusaveTokens.AccentCyan))
-        }
         Column(Modifier.weight(1f)) {
-            Text(label, color = Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
-            if (detail != null) Text(detail, color = InclusaveTokens.TextMuted, fontSize = 14.sp)
+            Text(label, color = if (selected) Color.White else Color(0xFFD4D4D8), fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+            if (detail != null) Text(detail, color = Color(0xFF9CA3AF), fontSize = 10.5.sp)
+        }
+        if (selected) {
+            Text("✓", color = InclusaveDesignTokens.AccentCyan, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
@@ -443,6 +438,30 @@ fun EchoSettingsScreen(
                 EchoToggleRow("Compact header", "Categories and search share one line.", compactHeaderMode, onChange = onCompactHeader)
                 EchoChoice("Top stories open first", null, defaultRightSection == "top_stories") { onDefaultRightSection("top_stories") }
                 EchoChoice("Community news opens first", null, defaultRightSection == "community") { onDefaultRightSection("community") }
+            }
+        }
+        item {
+            val a11yCtx = androidx.compose.ui.platform.LocalContext.current
+            val a11yPrefs = remember { a11yCtx.getSharedPreferences("inclusave_a11y_prefs", android.content.Context.MODE_PRIVATE) }
+            var highContrastAaa by remember { mutableStateOf(a11yPrefs.getBoolean("high_contrast_aaa", false)) }
+            var reducedMotion by remember { mutableStateOf(a11yPrefs.getBoolean("reduced_motion", false)) }
+            var enlargedTargets by remember { mutableStateOf(a11yPrefs.getBoolean("enlarged_targets_64dp", false)) }
+            EchoSection(
+                "Universal Accessibility (WCAG 2.2 AAA)",
+                "Configurable without disclosing disability. Persists across OTA upgrades."
+            ) {
+                EchoToggleRow("High-Contrast AAA Mode (14:1+)", "Maximizes caption and border contrast for bright sunlight or low vision.", highContrastAaa) {
+                    highContrastAaa = it
+                    a11yPrefs.edit().putBoolean("high_contrast_aaa", it).apply()
+                }
+                EchoToggleRow("Reduced Motion", "Disables spring transitions and ambient pulses (prefers-reduced-motion).", reducedMotion) {
+                    reducedMotion = it
+                    a11yPrefs.edit().putBoolean("reduced_motion", it).apply()
+                }
+                EchoToggleRow("Enlarged Touch Targets (64×64 dp)", "Expands interactive controls above the 48dp WCAG 2.2 SC 2.5.8 baseline.", enlargedTargets) {
+                    enlargedTargets = it
+                    a11yPrefs.edit().putBoolean("enlarged_targets_64dp", it).apply()
+                }
             }
         }
         item {

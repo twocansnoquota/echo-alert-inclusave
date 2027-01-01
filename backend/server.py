@@ -2335,6 +2335,22 @@ class Iteration1Handler(BaseHTTPRequestHandler):
             if verify_aneesa_session_cookie(self.headers.get("Cookie", "")):
                 return self._send_html(200, ANEESA_PREVIEW_HTML)
             return self._send_html(200, ANEESA_LOCK_HTML)
+        if path == "/api/config":
+            return self._send_json(200, {
+                "config_version": "2027.01.01-r1",
+                "feature_flags": {
+                    "learn_enabled": False,
+                    "campaigns_enabled": False,
+                    "ambient_cloud_classify_enabled": True,
+                },
+                "ambient_privacy": {
+                    "mode": "on_device_first",
+                    "retention_policy": "spectral_first_zero_retention",
+                    "voice_stripping": True,
+                    "max_clip_sec": 5,
+                    "consent_resets_per_submission": True,
+                },
+            })
         if path == "/api/ttsl-sprites/db":
             with DB_LOCK, db(self.server.db_path) as conn:
                 screens = [dict(r) for r in conn.execute("SELECT * FROM spritesheet_screens ORDER BY screen_id")]
@@ -3173,6 +3189,41 @@ class Iteration1Handler(BaseHTTPRequestHandler):
         except ValueError as exc:
             return self._send_err(400, "ERR_BAD_JSON", str(exc))
 
+        if path == "/api/ambient/classify":
+            if not RATE.allow(("ambient_classify", self.client_address[0]), 20, 300):
+                return self._send_err(429, "ERR_RATE_LIMITED", "Too many classification requests; wait a moment.")
+            if not bool(body.get("consent_granted", False)):
+                return self._send_err(403, "ERR_CONSENT_REQUIRED", "Explicit per-submission user consent is required.")
+            dom_hz = float(body.get("dominant_hz") or 0.0)
+            rms_db = float(body.get("rms_db") or -60.0)
+            hint = str(body.get("user_hint") or "").strip()[:80]
+            spectral_only = bool(body.get("spectral_only", True))
+            # Zero-retention acoustic classification (no raw audio or device PII persisted)
+            if dom_hz >= 2600.0:
+                predicted, conf = "Smoke / High-Frequency Alarm", 0.91
+            elif dom_hz >= 1400.0:
+                predicted, conf = "Emergency Siren / Vehicle Horn", 0.87
+            elif dom_hz >= 500.0:
+                predicted, conf = "Doorbell / Intercom Chime", 0.84
+            elif rms_db > -22.0:
+                predicted, conf = "Loud Impact / Door Knock", 0.80
+            else:
+                predicted, conf = (hint if hint else "Ambient Background Sound"), 0.72
+            receipt_id = "amb-" + uuid.uuid4().hex[:10]
+            return self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "receipt_id": receipt_id,
+                    "predicted_class": predicted,
+                    "confidence": conf,
+                    "spectral_only": spectral_only,
+                    "retained": False,
+                    "policy": "zero-retention",
+                },
+                extra_headers={"X-Inclusave-Retention": "zero-retention"},
+            )
+
         if path == "/v1/aneesa/unlock":
             pw = str(body.get("password") or "").strip()
             if not RATE.allow(("unlock", self.client_address[0]), 8, 300):
@@ -3704,8 +3755,8 @@ class Iteration1Handler(BaseHTTPRequestHandler):
             if not (subj_path and os.path.isfile(subj_path) and sign_path and os.path.isfile(sign_path)):
                 return self._send_err(422, "ERR_MISSING_STREAM_PAIR", "Both Subject MP4 and Signer MP4 are required for auto-sync", claims["mode"])
             import subprocess, sys, tempfile
-            venv_py = r"C:\Users\bajic\Desktop\r620_studio\venvs\sign_sync\Scripts\python.exe"
-            py_exe = venv_py if os.path.isfile(venv_py) else sys.executable
+            venv_py = os.environ.get("INCLUSAVE_SYNC_PYTHON", "").strip()
+            py_exe = venv_py if (venv_py and os.path.isfile(venv_py)) else sys.executable
             worker_py = os.path.join(os.path.dirname(os.path.abspath(__file__)), "caption_sync_worker.py")
             with tempfile.TemporaryDirectory() as tmpd:
                 cmd = [

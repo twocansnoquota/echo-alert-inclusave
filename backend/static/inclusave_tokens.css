@@ -1,0 +1,204 @@
+/* ==========================================================================
+   Inclusave Unified Design System — INC-DEV-MASTER-001
+   Cinematic 4-Layer Glassmorphic Dark-Navy Surfaces & WCAG 2.2 AA/AAA Tokens
+   Shared across Inclusave Mobile Web Preview & Mission Control CMS (MC-00..MC-09)
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+:root {
+  /* --- Font Families --- */
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", "SFMono-Regular", monospace;
+
+  /* --- OpenType Feature Sets (I/l/1 & 0/O disambiguation for DHH & Emergency) --- */
+  --font-features-ui: "cv05" 1, "cv11" 1, "ss01" 1;
+  --font-features-mono: "tnum" 1, "zero" 1;
+
+  /* --- Responsive Type Scale --- */
+  --text-display: clamp(1.75rem, 2.2vw, 2.25rem);
+  --text-h1: clamp(1.45rem, 1.8vw, 1.8125rem);
+  --text-h2: 1.25rem;
+  --text-h3: 1.125rem;
+  --text-card-title: 0.98rem;
+  --text-body: 0.9375rem;
+  --text-body-cms: 0.875rem;
+  --text-dense-menu: 0.8125rem;
+  --text-caption-s: 0.875rem;
+  --text-caption-m: 1.125rem;
+  --text-caption-l: 1.375rem;
+  --text-micro-badge: 0.6875rem;
+  --text-timecode: 0.75rem;
+
+  /* --- 4-Layer Cinematic Dark-Navy Surface Hierarchy --- */
+  --bg-canvas: #0b1220;
+  --surface-base: #111b2e;
+  --surface-elevated: #18263d;
+  --surface-glass: rgba(17, 27, 46, 0.78);
+  --surface-glass-strong: rgba(17, 27, 46, 0.92);
+  --surface-glass-blur: 20px;
+  --surface-caption-scrim: rgba(7, 11, 20, 0.90);
+  --surface-active-nav: rgba(16, 199, 160, 0.14);
+  --surface-sidebar-grad: linear-gradient(180deg, #0d1728 0%, #09101d 100%);
+  --surface-card-grad: linear-gradient(160deg, rgba(24, 38, 61, 0.86) 0%, rgba(14, 23, 39, 0.94) 100%);
+
+  /* --- Borders & Layer-4 Specular Catchlights --- */
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-default: #344b63;
+  --border-interactive: #4c6b8a; /* >= 3.10:1 WCAG 2.2 SC 1.4.11 */
+  --border-specular-top: rgba(248, 250, 252, 0.14);
+  --border-focus: #38bdf8;
+
+  /* --- Ambient Cinematic Radial Glows --- */
+  --glow-teal-ambient: radial-gradient(640px circle at 12% 0%, rgba(26, 209, 168, 0.14), transparent 64%);
+  --glow-cyan-focus: radial-gradient(560px circle at 88% 8%, rgba(44, 200, 242, 0.12), transparent 60%);
+  --glow-emergency-pulse: radial-gradient(680px circle at 50% 0%, rgba(220, 38, 38, 0.28), transparent 72%);
+
+  /* --- WCAG 2.2 AAA Text Hierarchy --- */
+  --text-primary: #f5f8fc;      /* 16.16:1 on --surface-base (AAA) */
+  --text-secondary: #b8c7d9;    /* 10.01:1 on --surface-base (AAA) */
+  --text-tertiary: #93a8c0;     /*  7.05:1 on --surface-base (AAA) */
+  --text-inverse: #06131d;      /*  9.59:1+ on bright accents (AAA) */
+  --text-caption-spoken: #ffffff;
+  --text-caption-gloss: #fde047;
+
+  /* --- Semantic Accents --- */
+  --accent-teal: #1ad1a8;
+  --accent-teal-surface: #0d3834;
+  --accent-teal-text: #5eead4;
+
+  --accent-cyan: #2cc8f2;
+  --accent-cyan-surface: #0d324a;
+
+  --accent-blue: #0a6fc2;       /* 5.17:1 with #FFFFFF (AA) */
+  --accent-blue-bright: #60a5fa;
+
+  --accent-purple: #b398ff;
+  --accent-purple-surface: #2a1c52;
+
+  --accent-amber: #ffb020;
+  --accent-amber-surface: #3d2608;
+  --accent-amber-text: #fcd34d;
+
+  --accent-emerald: #22de8e;
+  --accent-emerald-surface: #0a3829;
+  --accent-emerald-text: #6ee7b7;
+
+  --accent-red: #dc2626;        /* 4.83:1 with #FFFFFF (AA) */
+  --accent-red-bright: #f87171;
+  --accent-red-surface: #3f151d;
+  --accent-red-text: #fca5a5;
+
+  /* --- Rigid 8px Spatial Grid & Radii --- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-input: 8px;
+  --radius-card: 14px;
+  --radius-panel: 16px;
+  --radius-pill: 9999px;
+
+  --touch-target-min: 48px;
+  --sidebar-width: 228px;
+  --topbar-height: 60px;
+
+  /* --- Layer-2 Ambient Drop Shadow + Layer-4 Specular Catchlight --- */
+  --shadow-card: inset 0 1px 0 0 var(--border-specular-top), 0 18px 42px rgba(2, 6, 18, 0.55);
+  --shadow-focus-ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--border-focus);
+}
+
+.tabular-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: var(--font-features-mono);
+}
+
+.glass-surface {
+  background: var(--surface-card-grad);
+  backdrop-filter: blur(var(--surface-glass-blur));
+  -webkit-backdrop-filter: blur(var(--surface-glass-blur));
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-card);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --surface-glass: #0b1220;
+    --surface-caption-scrim: #000000;
+    --border-subtle: #64748b;
+    --border-default: #94a3b8;
+    --border-interactive: #cbd5e1;
+  }
+}
+
+/* === Codified Inclusave Campaign Theme: Luminous Purple-Glass === */
+:root {
+  --campaign-purple-0: #8420cf;
+  --campaign-purple-35: #6413ab;
+  --campaign-purple-70: #3d096e;
+  --campaign-purple-100: #220747;
+  --campaign-rim-lavender: #d7a5ff;
+  --campaign-capsule-bg: #d6a4f5;
+  --campaign-capsule-text: #301052;
+  --campaign-headline: #f8f5ff;
+  --campaign-body: #f5eeff;
+}
+.inclusave-campaign-button {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 20px 26px;
+  border-radius: 24px;
+  border: 2.5px solid var(--campaign-rim-lavender);
+  background: linear-gradient(100deg, #8420cf 0%, #6413ab 35%, #3d096e 70%, #220747 100%);
+  box-shadow:
+    inset 0 3px 5px rgba(255, 255, 255, 0.25),
+    inset 0 -8px 15px rgba(30, 0, 65, 0.45),
+    0 10px 24px rgba(30, 0, 65, 0.35),
+    0 0 12px rgba(180, 85, 255, 0.35);
+  color: #ffffff;
+  cursor: pointer;
+}
+.campaign-heading {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: clamp(22px, 3.2vw, 48px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--campaign-headline);
+}
+.campaign-description {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: clamp(13px, 1.6vw, 24px);
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--campaign-body);
+}
+.campaign-category {
+  display: inline-block;
+  padding: 5px 14px;
+  background: var(--campaign-capsule-bg);
+  color: var(--campaign-capsule-text);
+  border-radius: 18px;
+  font-weight: 700;
+}

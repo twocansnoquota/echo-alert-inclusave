@@ -1,7 +1,8 @@
-# Echo Alert × Inclusave
+# Inclusave *(powered by Echo Alert)*
 
 **Team:** Red dot  
 **Challenge Track:** INCLUDE-TT (Accessibility & Public-Service Resilience — Trinidad & Tobago)  
+**Version:** `2.0.0-cinematic`  
 **Code License:** [Apache License 2.0](LICENSE)  
 **Documentation License:** [CC BY 4.0](LICENSE-DOCS)  
 **YouTube Demo Video (≤ 3 min):** *(Pending team review — link will be added prior to final submission)*
@@ -9,32 +10,31 @@
 ---
 
 ## Problem & Target Users
-Deaf and Hard-of-Hearing (DHH) citizens in Trinidad & Tobago face acute barriers during emergencies (audio-only sirens, smoke alarms, radio broadcasts) and everyday civic news (lack of synchronized Trinidad & Tobago Sign Language [TSL] interpretation alongside plain-English captions). **Echo Alert × Inclusave** unites calm daily signed civic news and contextual TSL learning with verified, multi-modal life-safety alerting and an on-device environmental sound listener.
+Deaf and Hard-of-Hearing (DHH) citizens in Trinidad & Tobago face acute barriers during emergencies (audio-only sirens, smoke alarms, radio broadcasts) and everyday civic news (lack of synchronized Trinidad & Tobago Sign Language [TSL] interpretation alongside plain-English captions). **Inclusave** (with its built-in **Echo Alert** life-safety engine) unites calm daily signed civic news with verified, multi-modal emergency alerting, a privacy-first on-device **Ambient** sound monitor, and a 10-screen Mission Control CMS.
 
-- **Primary Users:** Deaf, Hard-of-Hearing, and late-deafened citizens of Trinidad & Tobago and their Trusted Family Circles.
-- **Secondary Users:** Hearing citizens using calm multi-modal alerts or TSL learning; Emergency Curators and Editorial/Sign Producers (ODPM / TTMS workflows).
+- **Primary Users:** Deaf, Hard-of-Hearing, and late-deafened citizens of Trinidad & Tobago (and exportable to 32+ international territories via XML language packs) and their Trusted Family Circles.
+- **Secondary Users:** Hearing citizens using calm multi-modal alerts; Emergency Curators and Editorial/Sign Producers (ODPM / TTMS workflows).
 
 ---
 
 ## Core Implemented Features
 - **Universal Dual-Feed Video Player (Android Jetpack Compose + Mobile Web PWA):**
-  - Synchronized **Subject Feed** + **TSL Interpreter** playback across Home, Story Reader, Learn (`/p2`), and Alerts Hub.
-  - **Resizable Split Slider & Stacking in Any Order:** Side-by-side (`↔`) in landscape, stacked Top & Bottom (`↕`) in portrait, one-tap `↕ Stacked` / `↔ Side-by-Side` toggle, `⇅ Swap Top/Bottom` (`⇅ Swap Sides`), and presets (`70/30`, `50/50`, `30/70`, Subject Only, Signer Only).
-  - **Independent Pause & Zero-Lag Resync:** Tap either video to pause/replay independently while the other continues; restarting a paused video snaps back into sync without lag, with shared timeline controls and per-panel saved state.
-  - **Before/After Upres Comparison Slider (`Upres`):** Interactive swipe comparing Original (`360p`) vs. HD Upres-ed (`1080p`) in both portrait and landscape.
-  - **Literal Below-Video Closed Captions:** Non-obscuring captions rendered below the video stage with one-tap Show/Hide (`CC` / `✕`) and flexibility controls (`S`/`M`/`L` size, `TSL` / `Audio` / `Both` track, `Classic` vs. `Amber` high-contrast theme, and `TSL Gloss` toggle).
-  - **Cinema Mode & DHH-First Commentary:** Full-viewport Cinema Mode, synced transcript jump-links, `@ mm:ss` timestamped comments, and isolated Signed Video Replies.
-- **Calm-by-Default Life-Safety Alerting:**
+  - Synchronized **Subject Feed** + **TSL Interpreter** playback with smooth spring-animated transitions between **Stacked (Top/Bottom `↕`)** and **Side-by-Side (`↔`)**, draggable split slider across all screen sizes, and one-tap pane swap (`⇅`).
+  - **Smart Landscape Workspace:** Dedicated full-width dual-video stage in side-by-side mode with auto-collapsing story rail and a **right-edge swipe drawer** to switch dual videos on the fly; keeps stories visible when stacked.
+  - **Zero-Chop Drift Sync & Independent Controls:** `Media3` `DefaultLoadControl` + `SeekParameters.CLOSEST_SYNC` + smooth micro-rate drift nudging; tap either video to pause/resume independently and snap back into sync without lag.
+  - **Sleek YouTube-Style Dark Controls & Below-Video Captions:** Non-obscuring captions with Show/Hide (`CC` / `✕`), `S`/`M`/`L` sizing, `TSL` / `Audio` / `Both` track, `Classic` vs. `Amber` contrast, `TSL Gloss`, contextual sign dictionary chips, Cinema Mode, and DHH-first Video Comments + Emoji Pack.
+- **Calm-by-Default Echo Alert Engine & Alerts Hub:**
   - Emergency red strictly reserved for verified active emergencies; Photosensitivity Safe Mode (no rapid strobing).
-  - 4 Android notification channels, alarm-priority haptic patterns, lock-screen Full-Screen Intent, and `< 1s` Server-Sent Events (`/v1/events/stream`) push with HMAC-SHA256 signed responses (`X-Echo-Signature`).
-  - Two-way **SOS** with offline queueing and one-tap SMS fallback + `I Am Safe` family check-in.
-- **On-Device Ambient Environmental Sound Listener & Opt-In Open-Source AI:**
-  - Low-power default **Goertzel 16 kHz PCM DSP** detecting smoke alarms, sirens, horns, doorbells, and loud shouts with **zero cloud audio upload**.
-  - **Opt-In Battery-Aware AI Modules** (`OpenSourceAiEngines.kt`, OFF by default with explicit Battery Usage Notice dialogs): **YAMNet (TFLite)**, **PANNs (CNN14-MobileNetV2 ONNX)**, and **Silero VAD + whisper.cpp** offline shout-to-caption.
-  - **OASIS CAP 1.2 XML Parser** + **Offline TSL Emergency Sign Vector Index** (`< 50 ms` retrieval over Deaf-Panel-approved clips) + **Live Device Efficiency Telemetry** (Battery %, mA, °C, RAM/PSS).
-- **Editorial CMS & Open-Source Caption-Sync Worker (`backend/`):**
-  - Python 3.13 `ThreadingHTTPServer`, SQLite WAL (`PRAGMA foreign_keys = ON`, composite indexes, SHA-256 hash-chained `audit_event_log`), and protected byte-range MP4 streaming.
-  - Optional local `caption_sync_worker.py` (`faster-whisper` + `MediaPipe` + DTW + local `Ollama qwen2.5vl:7b`) gated by a mandatory **Deaf Panel Review Queue**.
+  - Territory-aware emergency relay (`999`, `911`, `112`, etc. via `LanguagePackManager`), 4 Android notification channels, alarm-priority haptics, lock-screen Full-Screen Intent, `< 1s` SSE push (`/v1/events/stream`) with HMAC-SHA256 signatures, and two-way **SOS** with offline queueing + `I Am Safe` family check-in.
+- **Privacy-by-Design Ambient Sound AI (`AmbientSoundListener.kt` + `/api/ambient/classify`):**
+  - Runs **on-device first** (16 kHz PCM DSP + opt-in battery-aware **YAMNet / PANNs / Silero VAD + whisper.cpp**). Raw audio never leaves the device by default.
+  - Optional user-assisted classification defaults to **Spectral Fingerprint Only (No Voice Recorded)** with explicit **per-submission consent** (auto-resets after every send) and a **zero-retention** server contract (`X-Inclusave-Retention: zero-retention`).
+- **Internationalization, Server-Driven Config & Zero-State-Loss OTA:**
+  - 4 bundled Android XML language packs (`en`, `es`, `fr`, `pt`) + 32+ territory profiles + runtime XML language-pack loader (`LanguagePackManager.kt`).
+  - Server-driven feature flags via `GET /api/config` (`InclusaveConfig.kt`) — allowing non-destructive toggling of modules (e.g., Learn & Campaigns preserved in codebase, deactivated by default in the current streamlined release).
+  - Background-staged OTA updates (`AppUpdater.kt`) with SHA-256 verification and atomic state preservation.
+- **10-Screen Mission Control CMS (`backend/static/mission_control.html`) & Caption-Sync Worker (`backend/`):**
+  - Full operational Command Center (`MC-00`–`MC-09`) backed by Python `ThreadingHTTPServer`, SQLite WAL (`PRAGMA foreign_keys = ON`, SHA-256 hash-chained `audit_event_log`), rate limiting, and protected byte-range MP4 streaming.
 
 ---
 
@@ -42,8 +42,10 @@ Deaf and Hard-of-Hearing (DHH) citizens in Trinidad & Tobago face acute barriers
 - **Solution Brief (≤ 3 Pages):** [docs/solution-brief.pdf](docs/solution-brief.pdf)
 - **Technical Note:** [docs/technical-note.md](docs/technical-note.md)
 - **Responsible AI & Inclusion Statement:** [docs/responsible-ai.md](docs/responsible-ai.md)
+- **Hard-Code, Security & Ambient AI Privacy Audit:** [docs/INCLUSAVE_HARDCODE_SECURITY_AUDIT.md](docs/INCLUSAVE_HARDCODE_SECURITY_AUDIT.md)
 - **Device Battery & Efficiency Telemetry Baseline:** [docs/DEVICE_EFFICIENCY_TELEMETRY_BASELINE.md](docs/DEVICE_EFFICIENCY_TELEMETRY_BASELINE.md)
 - **Adversarial Backend Security Audit:** [docs/ADVERSARIAL_BACKEND_AUDIT_REPORT.md](docs/ADVERSARIAL_BACKEND_AUDIT_REPORT.md)
+- **Localization & XML Language Pack Guide:** [docs/LOCALIZATION_GUIDE.md](docs/LOCALIZATION_GUIDE.md)
 - **User Manual:** [docs/ECHO_ALERT_USER_MANUAL.md](docs/ECHO_ALERT_USER_MANUAL.md)
 - **Third-Party Dependencies & Licences:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 

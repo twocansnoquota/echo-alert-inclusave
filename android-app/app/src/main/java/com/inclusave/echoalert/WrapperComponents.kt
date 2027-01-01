@@ -446,17 +446,19 @@ fun RegionalNewsMasthead(
     onCollapseDrawer: () -> Unit = {},
     onRestoreMinimizedAlert: () -> Unit = {},
     onRequestAckMinimize: () -> Unit = {},
+    hideCategoryTabs: Boolean = false,
+    onLogoClick: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenProfile: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val collapsed = drawerExpanded && focusDimmed
-    val useCompactInline = isLandscape && compactHeaderMode
+    val useCompactInline = isLandscape && compactHeaderMode && !hideCategoryTabs
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFF0B101B))
+            .background(InclusaveDesignTokens.BgCanvas)
     ) {
         Row(
             modifier = Modifier
@@ -470,12 +472,13 @@ fun RegionalNewsMasthead(
             Row(
                 modifier = Modifier
                     .then(if (useCompactInline || isLandscape) Modifier.wrapContentWidth() else Modifier.weight(1f))
-                    .alpha(if (focusDimmed) 0.28f else 1f),
+                    .alpha(if (focusDimmed) 0.28f else 1f)
+                    .clickable { onLogoClick() },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.p2_brand_lockup),
-                    contentDescription = "Inclusave News Safety Learn",
+                    contentDescription = "Inclusave News Safety Learn — Return Home",
                     contentScale = ContentScale.Fit,
                     alignment = Alignment.CenterStart,
                     modifier = Modifier
@@ -780,7 +783,7 @@ fun RegionalNewsMasthead(
                         onClick = { menuExpanded = false; onOpenProfile() }
                     )
                     DropdownMenuItem(
-                        text = { Text("Settings (Sign Zoom & CC)", color = Color.White, fontWeight = FontWeight.Bold) },
+                        text = { Text("Settings", color = Color.White, fontWeight = FontWeight.Bold) },
                         leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null, tint = InclusaveTokens.AccentCyan) },
                         onClick = { menuExpanded = false; onOpenSettings() }
                     )
@@ -955,7 +958,8 @@ fun LeadStoryCard(
     onExitSideBySide: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onSelectDot: (Int) -> Unit,
-    onOpenStory: (NewsStory) -> Unit
+    onOpenStory: (NewsStory) -> Unit,
+    onVideoStackedChanged: ((Boolean) -> Unit)? = null
 ) {
     val story = stories.getOrNull(activeIndex) ?: return
     val pipW = if (signZoomMode == 1) 152.dp else 104.dp
@@ -993,8 +997,8 @@ fun LeadStoryCard(
                 vertical = if (slidUpCompact || isLandscape) 2.dp else 6.dp
             )
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF141B2D))
-            .border(0.8.dp, if (heroSideBySide) InclusaveTokens.AccentCyan else Color(0x2494A3B8), RoundedCornerShape(14.dp))
+            .background(Color(0xFF070709))
+            .border(0.8.dp, if (heroSideBySide) InclusaveTokens.AccentCyan else Color(0xFF222228), RoundedCornerShape(14.dp))
             .animateContentSize()
     ) {
         if (slidUpCompact) {
@@ -1031,6 +1035,7 @@ fun LeadStoryCard(
                     tslUnavailable = tslUnavailable,
                     onPositionMs = { subjectPosMs = it },
                     onToggleMasterPlay = onTogglePlay,
+                    onLayoutModeChanged = onVideoStackedChanged,
                     modifier = Modifier.fillMaxSize()
                 )
                 Box(
@@ -1062,12 +1067,14 @@ fun LeadStoryCard(
             }
             return@Column
         }
-        // BOTH Normal Mode (default accessible) and Expanded Split-Screen have ONLY Subject Video on Left and ONLY Signer on Right.
-        val useNormalSplit = signZoomMode != 2
+        // Default Dual-Feed Stage on Home: Portrait stacks Interpreter BELOW Subject (330.dp);
+        // Landscape ALWAYS dedicates 100% of stage space to the live dual-video box (never wastes space on static TSL Docked band)
+        val useNormalSplit = isLandscape || signZoomMode != 2
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (isLandscape) Modifier.weight(1f) else Modifier.aspectRatio(1.48f))
+                .then(if (isLandscape) Modifier.weight(1f) else Modifier.height(330.dp))
+                .background(Color(0xFF050507))
         ) {
             if (useNormalSplit) {
                 UniversalDualVideoBox(
@@ -1075,8 +1082,10 @@ fun LeadStoryCard(
                     serverUrl = serverUrl,
                     isPaused = isPausedVideo,
                     tslUnavailable = tslUnavailable,
+                    defaultVertical = !isLandscape,
                     onPositionMs = { subjectPosMs = it },
                     onToggleMasterPlay = onTogglePlay,
+                    onLayoutModeChanged = onVideoStackedChanged,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
@@ -1186,7 +1195,7 @@ fun LeadStoryCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF141B2D))
+                    .background(Color(0xFF070709))
                     .clickable { onOpenStory(story) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -1293,13 +1302,14 @@ fun LeadStoryCard(
                                 .clip(RoundedCornerShape(99.dp))
                                 .background(Color(0xFF2B3A55))
                         )
+                        val liveLeadProgress = ((subjectPosMs / 60_000f).coerceIn(0.02f, 1f))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth(0.38f)
+                                    .fillMaxWidth(liveLeadProgress)
                                     .height(3.dp)
                                     .clip(RoundedCornerShape(99.dp))
                                     .background(Color(0xFF94A3B8))
@@ -1333,49 +1343,7 @@ fun LeadStoryCard(
                 }
             }
         }
-        // Docked Below Video TSL Signing Band (landscape opt-in only; portrait uses clean 50/50 split hero)
-        if (signZoomMode == 2 && isLandscape) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF091D34))
-                    .border(1.dp, InclusaveTokens.AccentCyan)
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 148.dp, height = 98.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF071321))
-                        .border(2.dp, InclusaveTokens.AccentCyan, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (tslUnavailable || !story.tslApproved) {
-                        Text("TSL Unavail\nCaptions On", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    } else {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_pip_tsl_indo_trini),
-                            contentDescription = "Docked TSL Signing Video",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("TSL Docked Below Video", color = InclusaveTokens.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Text(story.headline, color = Color.White, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    OutlinedButton(
-                        onClick = onOpenSettings,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        modifier = Modifier.defaultMinSize(minHeight = 32.dp)
-                    ) {
-                        Text("Adjust in Settings", color = Color.White, fontSize = 12.sp)
-                    }
-                }
-            }
-        }
+        // Landscape dedicates 100% of its height directly to the live Dual-Feed Interpreter Video (no static TSL Docked band)
     }
 }
 
@@ -3207,7 +3175,7 @@ fun PrimaryBottomBarWithHamburger(
             @Composable
             fun NavIconWithBadge(label: String, isSel: Boolean, badgeCount: Int, liveChip: Boolean) {
                 Box(contentAlignment = Alignment.Center) {
-                    val iconDp = (if (isLandscape) 19f else 22f) * EchoStyle.iconScale
+                    val iconDp = (if (showLabels) (if (isLandscape) 19f else 22f) else (if (isLandscape) 24f else 30f)) * EchoStyle.iconScale
                     val iconTint: Color = if (label == "Alerts" && hasActiveAlert) Color(0xFFEF4444) else if (isSel) Color(0xFF38BDF8) else Color(0xFF94A3B8)
                     BottomNavGlyph(kind = label, isSelected = isSel, tint = iconTint, modifier = Modifier.size(iconDp.dp))
                     if (badgeCount > 0) {
@@ -3297,14 +3265,16 @@ fun PrimaryBottomBarWithHamburger(
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             NavIconWithBadge(label, isSel, badgeCount, liveChip)
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                label,
-                                color = if (isSel) Color(0xFFF8FAFC) else Color(0xFF94A3B8),
-                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 10.5.sp,
-                                maxLines = 1
-                            )
+                            if (showLabels) {
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    label,
+                                    color = if (isSel) Color(0xFFF8FAFC) else Color(0xFF94A3B8),
+                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
@@ -3317,7 +3287,9 @@ fun PrimaryBottomBarWithHamburger(
                 alwaysEnabled = true,
                 onDoubleClick = { onDoubleTapAlerts() }
             ) { onSelectTab("Alerts") }
-            NavPill("Learn", selectedTab == "Learn") { onSelectTab("Learn") }
+            if (InclusaveConfig.learnEnabled) {
+                NavPill("Learn", selectedTab == "Learn") { onSelectTab("Learn") }
+            }
             if (showFullList) {
                 NavPill("SOS", selectedTab == "SOS", isAlertAccent = true, alwaysEnabled = true) { onOpenSos() }
                 NavPill("Saved", selectedTab == "Saved", badgeCount = savedCount) { onOpenSaved() }

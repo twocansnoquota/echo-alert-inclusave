@@ -1,8 +1,22 @@
 package com.inclusave.echoalert
 
+import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
 import android.view.TextureView
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.SeekParameters
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -106,6 +120,8 @@ fun DualFeedStoryReader(
 
     var clarityEnhanced by remember(story.id) { mutableStateOf(false) }
     var cinemaMode by remember(story.id) { mutableStateOf(false) }
+    var selectedDictWord by remember(story.id) { mutableStateOf<String?>(null) }
+    var savedDictWords by remember(story.id) { mutableStateOf(setOf<String>()) }
 
     var captionsVisible by remember(story.id) { mutableStateOf(initialCaptionsEnabled) }
     var playerSettingsOpen by remember { mutableStateOf(false) }
@@ -174,14 +190,31 @@ fun DualFeedStoryReader(
         else -> subjectPositionMs
     }
 
-    // Keep Signer locked to Subject whenever BOTH are playing together
+    // Smooth zero-choppy sync: micro-rate nudge for minor drift (180..680ms), hard-seek ONLY if drift > 700ms with 1.8s cooldown
+    var signerDriftRateNudge by remember(story.id) { mutableStateOf(1.0f) }
+    var lastHardResyncMs by remember(story.id) { mutableStateOf(0L) }
     LaunchedEffect(subjectPositionMs, subjectPaused, signerPaused, syncOffsetMs) {
         if (!subjectPaused && !signerPaused && splitPct in 0.02f..0.98f) {
             val target = (subjectPositionMs + syncOffsetMs).coerceAtLeast(0L)
-            if (kotlin.math.abs(signerPositionMs - target) > 120L) {
-                signerSeekMs = target
-                signerSyncNonce++
+            val drift = target - signerPositionMs
+            val absDrift = kotlin.math.abs(drift)
+            val now = System.currentTimeMillis()
+            when {
+                absDrift > 700L && (now - lastHardResyncMs) > 1800L -> {
+                    lastHardResyncMs = now
+                    signerDriftRateNudge = 1.0f
+                    signerSeekMs = target
+                    signerSyncNonce++
+                }
+                absDrift in 180L..700L -> {
+                    signerDriftRateNudge = if (drift > 0L) 1.04f else 0.96f
+                }
+                else -> {
+                    signerDriftRateNudge = 1.0f
+                }
             }
+        } else {
+            signerDriftRateNudge = 1.0f
         }
     }
 
@@ -303,6 +336,7 @@ fun DualFeedStoryReader(
                     signerPaused = signerPaused,
                     subjectMuted = subjectMuted,
                     playbackSpeed = playbackSpeed,
+                    signerSpeedMultiplier = signerDriftRateNudge,
                     tslUnavailable = tslUnavailable,
                     subjectSeekMs = subjectSeekMs,
                     signerSeekMs = signerSeekMs,
@@ -367,12 +401,39 @@ fun DualFeedStoryReader(
                             if (captionShowGloss && !activeCue?.signerGloss.isNullOrBlank()) {
                                 Text(
                                     text = "GLOSS: ${activeCue!!.signerGloss}",
-                                    color = Color(0xFFA3A3A3),
+                                    color = InclusaveDesignTokens.CaptionGloss,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.padding(top = 2.dp)
                                 )
+                            }
+                            // Contextual Sign Dictionary Keyword Chips (Inclusave Redesign Page 6)
+                            val dictKeywords = remember(capText) {
+                                listOf("SCHOOL", "DEAF", "FLOOD", "RAIN", "ROAD", "WATER", "OPEN", "NEW", "ALERT", "HELP")
+                                    .filter { capText.uppercase().contains(it) }
+                                    .ifEmpty { listOf("SCHOOL", "DEAF", "OPEN") }
+                                    .take(4)
+                            }
+                            Row(
+                                modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                dictKeywords.forEach { kw ->
+                                    val activeKw = selectedDictWord == kw
+                                    Text(
+                                        text = "[$kw]",
+                                        color = if (activeKw) InclusaveDesignTokens.TextInverse else InclusaveDesignTokens.AccentCyan,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(if (activeKw) InclusaveDesignTokens.AccentCyan else InclusaveDesignTokens.AccentCyanSurface)
+                                            .border(0.6.dp, InclusaveDesignTokens.AccentCyan, RoundedCornerShape(6.dp))
+                                            .clickable { selectedDictWord = if (activeKw) null else kw }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
                             }
                         }
                         Text(
@@ -384,10 +445,77 @@ fun DualFeedStoryReader(
                                 .clip(RoundedCornerShape(4.dp))
                                 .clickable {
                                     captionsVisible = false
+                                    selectedDictWord = null
                                     onCaptionsPrefChange(false)
                                 }
                                 .padding(horizontal = 6.dp, vertical = 3.dp)
                         )
+                    }
+                    // Smooth Contextual Sign Dictionary Sheet (Page 6 Sequential Flow)
+                    if (selectedDictWord != null) {
+                        val kw = selectedDictWord!!
+                        val signCode = LanguagePackManager.activeTerritory().signLangCode
+                        val (defn, cueHand) = when (kw) {
+                            "SCHOOL" -> "Place of learning and community education." to "Flat B-hands clap lightly twice in front of chest."
+                            "DEAF" -> "Deaf community & cultural identity." to "Index finger touches ear then moves cleanly to lower cheek."
+                            "FLOOD" -> "Rising water covering roads or low-lying areas." to "Spread 5-hands rise smoothly upward with urgent brow cue."
+                            "RAIN" -> "Falling rainfall; intense downward movement for heavy rain." to "Curved claw-5 hands descend repeatedly."
+                            "ROAD" -> "Street, highway, or travel route." to "Parallel flat B-hands trace forward path."
+                            "WATER" -> "Drinking water or public supply." to "W-handshape taps chin twice cleanly."
+                            "OPEN" -> "Officially opens doors or begins service." to "Paired B-hands part outward symmetrically."
+                            "NEW" -> "Recently built, launched, or updated." to "Curved-B hand scoops across open palm."
+                            "ALERT" -> "Verified public safety warning requiring attention." to "Raised index + alert facial grammar."
+                            else -> "Support, relay assistance, or community aid." to "Closed A-hand lifted upward on open palm."
+                        }
+                        val isSavedKw = savedDictWords.contains(kw)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .inclusaveGlassCard(12.dp)
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "$signCode DICTIONARY · [$kw]",
+                                    color = InclusaveDesignTokens.AccentCyan,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(
+                                    "✕",
+                                    color = InclusaveDesignTokens.TextSecondary,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.clickable { selectedDictWord = null }.padding(4.dp)
+                                )
+                            }
+                            Text(defn, color = InclusaveDesignTokens.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Text("Handshape: $cueHand", color = InclusaveDesignTokens.TextSecondary, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (isSavedKw) InclusaveDesignTokens.AccentTealSurface else InclusaveDesignTokens.AccentBlue)
+                                        .border(0.8.dp, if (isSavedKw) InclusaveDesignTokens.AccentTeal else InclusaveDesignTokens.AccentBlueBright, RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            savedDictWords = if (isSavedKw) savedDictWords - kw else savedDictWords + kw
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Text(
+                                        if (isSavedKw) "✓ Saved to Learn Deck" else "+ Save to Learn Deck",
+                                        color = Color.White,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -423,13 +551,14 @@ fun DualFeedStoryReader(
                         )
                     }
 
+                    val act = LocalContext.current as? Activity
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             YtIconAction(if (subjectPaused && signerPaused) "▶" else "❚❚", !(subjectPaused && signerPaused)) { toggleBothPlay() }
@@ -443,14 +572,27 @@ fun DualFeedStoryReader(
                             }
                         }
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             YtIconAction("CC", captionsVisible) {
                                 captionsVisible = !captionsVisible
                                 onCaptionsPrefChange(captionsVisible)
                             }
-                            YtIconAction(if (isCinema) "⤢" else "⛶", isCinema) { cinemaMode = !cinemaMode }
+                            // Dedicated Screen Orientation Toggle (Portrait <-> Landscape reversible at any instance)
+                            YtIconAction(if (isPortrait) "⟳ Land" else "⟳ Port", !isPortrait) {
+                                act?.requestedOrientation = if (isPortrait) {
+                                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                } else {
+                                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                                }
+                            }
+                            YtIconAction(if (isCinema) "⤢ Exit" else "⛶", isCinema) {
+                                cinemaMode = !cinemaMode
+                                if (!cinemaMode && !isPortrait) {
+                                    act?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                                }
+                            }
                             YtIconAction("⚙", playerSettingsOpen) {
                                 playerSettingsOpen = !playerSettingsOpen
                                 if (playerSettingsOpen) settingsSubMenu = "root"
@@ -964,6 +1106,7 @@ private fun DualFeedSplitStage(
     signerPaused: Boolean,
     subjectMuted: Boolean,
     playbackSpeed: Float,
+    signerSpeedMultiplier: Float = 1.0f,
     tslUnavailable: Boolean,
     subjectSeekMs: Long?,
     signerSeekMs: Long?,
@@ -1061,7 +1204,7 @@ private fun DualFeedSplitStage(
                     serverUrl = serverUrl,
                     muteAudio = true,
                     isPaused = signerPaused,
-                    playbackSpeed = playbackSpeed,
+                    playbackSpeed = (playbackSpeed * signerSpeedMultiplier).coerceIn(0.50f, 2.00f),
                     syncTargetMs = signerSeekMs,
                     syncNonce = signerSyncNonce,
                     onPositionMs = onSignerPositionMs,
@@ -1104,9 +1247,18 @@ private fun DualFeedSplitStage(
     val stageModifier = Modifier
         .fillMaxWidth()
         .height(stageHeightDp.dp)
+        .animateContentSize(animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
         .onSizeChanged { stageSize = it }
 
-    if (useVertical) {
+    AnimatedContent(
+        targetState = useVertical,
+        transitionSpec = {
+            (fadeIn(tween(280)) + scaleIn(initialScale = 0.96f, animationSpec = tween(280)))
+                .togetherWith(fadeOut(tween(180)) + scaleOut(targetScale = 0.97f, animationSpec = tween(180)))
+        },
+        label = "dualFeedStageLayoutAnim"
+    ) { verticalMode ->
+    if (verticalMode) {
         Column(modifier = stageModifier) {
             if (firstPct >= 0.98f) {
                 firstComposable(Modifier.fillMaxSize())
@@ -1120,7 +1272,7 @@ private fun DualFeedSplitStage(
                         .height(34.dp)
                         .zIndex(10f)
                         .background(Color(0xFF0B1120))
-                        .pointerInput(useVertical) {
+                        .pointerInput(verticalMode) {
                             detectDragGestures { change, dragAmount ->
                                 change.consume()
                                 val h = liveStageSize.height.coerceAtLeast(1).toFloat()
@@ -1153,7 +1305,7 @@ private fun DualFeedSplitStage(
                         .width(34.dp)
                         .zIndex(10f)
                         .background(Color(0xFF0B1120))
-                        .pointerInput(useVertical) {
+                        .pointerInput(verticalMode) {
                             detectDragGestures { change, dragAmount ->
                                 change.consume()
                                 val w = liveStageSize.width.coerceAtLeast(1).toFloat()
@@ -1172,6 +1324,7 @@ private fun DualFeedSplitStage(
                 secondComposable(Modifier.fillMaxHeight().weight((1f - firstPct).coerceIn(0.15f, 0.85f)))
             }
         }
+    }
     }
 }
 
@@ -1412,18 +1565,23 @@ fun UniversalDualVideoBox(
     muteSubject: Boolean = false,
     tslUnavailable: Boolean = false,
     initialSplitPct: Float = 0.50f,
+    defaultVertical: Boolean = false,
     externalSeekMs: Long? = null,
     onPositionMs: ((Long) -> Unit)? = null,
     onToggleMasterPlay: (() -> Unit)? = null,
+    onLayoutModeChanged: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val cfg = LocalConfiguration.current
     val isLandscapeNow = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
     var splitPct by remember(story.id) { mutableStateOf(initialSplitPct.coerceIn(0.15f, 0.85f)) }
-    var useVertical by remember(story.id) { mutableStateOf(false) }
+    var useVertical by remember(story.id, defaultVertical) { mutableStateOf(if (isLandscapeNow) false else defaultVertical) }
     LaunchedEffect(isLandscapeNow) {
         // Landscape ALWAYS immediately displays Side-by-Side split screen
         if (isLandscapeNow) useVertical = false
+    }
+    LaunchedEffect(useVertical) {
+        onLayoutModeChanged?.invoke(useVertical)
     }
     var swapped by remember(story.id) { mutableStateOf(false) }
 
@@ -1581,9 +1739,18 @@ fun UniversalDualVideoBox(
     val rootMod = modifier
         .clipToBounds()
         .background(Color(0xFF060913))
+        .animateContentSize(animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
         .onSizeChanged { boxSize = it }
 
-    if (useVertical) {
+    AnimatedContent(
+        targetState = useVertical,
+        transitionSpec = {
+            (fadeIn(tween(280)) + scaleIn(initialScale = 0.96f, animationSpec = tween(280)))
+                .togetherWith(fadeOut(tween(180)) + scaleOut(targetScale = 0.97f, animationSpec = tween(180)))
+        },
+        label = "universalDualLayoutAnim"
+    ) { verticalMode ->
+    if (verticalMode) {
         Column(modifier = rootMod) {
             firstComposable(Modifier.fillMaxWidth().weight(firstPct.coerceIn(0.15f, 0.85f)))
             Box(
@@ -1592,7 +1759,7 @@ fun UniversalDualVideoBox(
                     .height(26.dp)
                     .zIndex(10f)
                     .background(Color(0xFF0B1120))
-                    .pointerInput(useVertical) {
+                    .pointerInput(verticalMode) {
                         detectDragGestures { change, dragAmount ->
                             change.consume()
                             val h = liveBoxSize.height.coerceAtLeast(1).toFloat()
@@ -1619,7 +1786,7 @@ fun UniversalDualVideoBox(
                     .width(26.dp)
                     .zIndex(10f)
                     .background(Color(0xFF0B1120))
-                    .pointerInput(useVertical) {
+                    .pointerInput(verticalMode) {
                         detectDragGestures { change, dragAmount ->
                             change.consume()
                             val w = liveBoxSize.width.coerceAtLeast(1).toFloat()
@@ -1637,6 +1804,7 @@ fun UniversalDualVideoBox(
             }
             secondComposable(Modifier.fillMaxHeight().weight((1f - firstPct).coerceIn(0.15f, 0.85f)))
         }
+    }
     }
 }
 
@@ -1657,13 +1825,20 @@ private fun DualFeedTextureVideo(
     val cleanBase = serverUrl.trimEnd('/')
     val fullUrl = if (streamUrl.startsWith("http")) streamUrl else "$cleanBase$streamUrl"
     val player = remember(fullUrl) {
-        ExoPlayer.Builder(ctx).build().apply {
-            repeatMode = Player.REPEAT_MODE_ONE
-            volume = if (muteAudio) 0f else 1f
-            setMediaItem(MediaItem.fromUri(Uri.parse(fullUrl)))
-            prepare()
-            playWhenReady = !isPaused
-        }
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(15_000, 30_000, 800, 1_600)
+            .build()
+        ExoPlayer.Builder(ctx)
+            .setLoadControl(loadControl)
+            .build()
+            .apply {
+                setSeekParameters(SeekParameters.CLOSEST_SYNC)
+                repeatMode = Player.REPEAT_MODE_ONE
+                volume = if (muteAudio) 0f else 1f
+                setMediaItem(MediaItem.fromUri(Uri.parse(fullUrl)))
+                prepare()
+                playWhenReady = !isPaused
+            }
     }
     DisposableEffect(player) { onDispose { player.release() } }
     LaunchedEffect(player, muteAudio) { player.volume = if (muteAudio) 0f else 1f }

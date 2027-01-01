@@ -102,58 +102,116 @@ fun BuildTtslCampaignsScreen(
     val pct = ((camp.done * 100f) / camp.total.coerceAtLeast(1)).toInt().coerceIn(0, 100)
 
     val stepTitles = listOf(
-        "Learn & Contribute", "Build TTSL Together", "Current Campaign", "Word List",
+        "Learn & Contribute", "Build TTSL", "Current Campaign", "Word List",
         "Word Details", "Record Contribution", "Review & Submit", "Community Vote",
         "Consensus Result", "Linguistic Review", "Dictionary Entry", "From Community to AI"
     )
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF0B101B))
-            .statusBarsPadding()
     ) {
-        // Clean Matte-Obsidian Header matching v3 Top Nav
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF0B101B))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(
-                Icons.Default.ArrowBack,
-                contentDescription = "Back",
-                tint = Color(0xFFE2E8F0),
-                modifier = Modifier
-                    .size(22.dp)
-                    .clickable { if (step > 1) step -= 1 else onBack() }
+        // Aurora Texture Backgrounds on First (Step 1) and Last (Step 12) Campaign Screens
+        if (step == 1 || step == 12) {
+            Image(
+                painter = painterResource(id = if (step == 1) R.drawable.bg_campaign_first else R.drawable.bg_campaign_last),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
             )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stepTitles[(step - 1).coerceIn(0, 11)],
-                    color = Color(0xFFF8FAFC),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
-                    letterSpacing = (-0.25).sp
-                )
-                Text(
-                    "Inclusave Learn · Step $step of 12",
-                    color = Color(0xFF94A3B8),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            // Subtle dark scrim so foreground typography stays WCAG AAA crisp while aurora bleeds through
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(Color(0xFF1B253A))
-                    .border(0.8.dp, Color(0x66C084FC), RoundedCornerShape(99.dp))
-                    .clickable { jumpOpen = !jumpOpen }
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                    .fillMaxSize()
+                    .background(Color(0x4D090D18))
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+        ) {
+            // Translucent Campaign Header using codified InclusaveCampaignTheme typography
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(if (step == 1 || step == 12) Color(0x660B101B) else Color(0xFF0B101B))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Step $step/12 · Jump ▾", color = Color(0xFFE9D5FF), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = InclusaveCampaignTheme.HeadlineColor,
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clickable { if (step > 1) step -= 1 else onBack() }
+                )
+                Column(Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(
+                            stepTitles[(step - 1).coerceIn(0, 11)],
+                            style = InclusaveCampaignTheme.HeadlineStyle.copy(fontSize = 18.sp, lineHeight = 20.sp)
+                        )
+                        if (step == 1 || step == 2) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(InclusaveCampaignTheme.CapsuleBg)
+                                    .padding(horizontal = 9.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    "Campaigns",
+                                    color = InclusaveCampaignTheme.CapsuleText,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        if (step == 1) "Record signs, vote on consensus & grow the TTSL Dictionary"
+                        else "Inclusave Learn · ${campaigns.size} active campaigns",
+                        style = InclusaveCampaignTheme.BodyStyle.copy(fontSize = 11.sp, lineHeight = 14.5.sp)
+                    )
+                }
+            // Sleek Obsidian Step Indicator (replaces chunky Step X/12 Jump pill)
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFF0F0F0F))
+                    .border(0.8.dp, Color(0xFF2A2A2A), RoundedCornerShape(8.dp))
+                    .clickable { jumpOpen = !jumpOpen }
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    "$step / 12 ▾",
+                    color = InclusaveDesignTokens.TextPrimary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Box(
+                    modifier = Modifier
+                        .width(38.dp)
+                        .height(2.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(Color(0xFF27272A))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth((step / 12f).coerceIn(0.08f, 1f))
+                            .background(InclusaveDesignTokens.AccentCyan)
+                    )
+                }
             }
         }
         if (jumpOpen) {
@@ -192,34 +250,53 @@ fun BuildTtslCampaignsScreen(
             when (step) {
                 1 -> {
                     item {
-                        Column(
+                        // Expanded Female Interpreter Bust in Portrait Mode (242.dp) over luminous aurora backdrop
+                        Box(
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Brush.verticalGradient(listOf(Color(0x556D28D9), Color(0xFF141B2D))))
-                                .border(0.8.dp, Color(0x40A855F7), RoundedCornerShape(18.dp))
-                                .padding(top = 14.dp, start = 14.dp, end = 14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                .height(242.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color(0x558420CF), Color(0x33220747), Color(0xCC0B101B))
+                                    )
+                                )
+                                .border(1.4.dp, InclusaveCampaignTheme.BeveledRimBrush, RoundedCornerShape(20.dp)),
+                            contentAlignment = Alignment.BottomCenter
                         ) {
-                            Text("Learn & Contribute", color = Color(0xFFF8FAFC), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp)
-                            Text("Learn TTSL, English and help build the TTSL Dictionary and language model together.", color = Color(0xFFCBD5E1), fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 16.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Box(Modifier.fillMaxWidth().height(155.dp).clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))) {
-                                Image(painter = painterResource(id = R.drawable.img_pip_tsl_indo_trini), contentDescription = "TSL Guide", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            Image(
+                                painter = painterResource(id = R.drawable.img_campaign_female_signer),
+                                contentDescription = "TTSL Female Interpreter Guide",
+                                contentScale = ContentScale.Fit,
+                                alignment = Alignment.BottomCenter,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(top = 8.dp)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color.Transparent, Color(0x88160A2E))
+                                        )
+                                    )
+                            )
+                        }
+                    }
+                    item {
+                        val activeCountLabel = "${campaigns.size} active ${if (campaigns.size == 1) "campaign" else "campaigns"}"
+                        // Exact requested 2x2 order using the 4 cut-out glowing icon-ed button tiles:
+                        // Top: Learn TTSL | Campaign   Bottom: Build TTSL | Contribute
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CampaignHubTile("Learn TTSL", "News sign lessons", R.drawable.btn_tile_learn_ttsl, false, Modifier.weight(1f)) { onOpenLearn() }
+                                CampaignHubTile("Campaign", activeCountLabel, R.drawable.btn_tile_campaign, true, Modifier.weight(1f)) { step = 2 }
                             }
-                        }
-                    }
-                    item {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            CampaignHubTile("Learn TTSL", "News sign lessons", "book", listOf(Color(0xFF0E4D7A), Color(0xFF0C253D)), false, Modifier.weight(1f)) { onOpenLearn() }
-                            CampaignHubTile("Learn English", "Caption bridge", "aa", listOf(Color(0xFF115E6B), Color(0xFF0D2632)), false, Modifier.weight(1f)) { onOpenLearn() }
-                        }
-                    }
-                    item {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            CampaignHubTile("Build TTSL Together", "${campaigns.size} active campaigns", "group", listOf(Color(0xFF6D28D9), Color(0xFF2E1065)), true, Modifier.weight(1f)) { step = 2 }
-                            CampaignHubTile("My Learning", "Saved dictionary", "layers", listOf(Color(0xFF15495C), Color(0xFF0E1F2D)), false, Modifier.weight(1f)) { step = 11 }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CampaignHubTile("Build TTSL", "Community consensus", R.drawable.btn_tile_build_ttsl, false, Modifier.weight(1f)) { step = 2 }
+                                CampaignHubTile("Contribute", "Record & submit signs", R.drawable.btn_tile_contribute, false, Modifier.weight(1f)) { step = 6 }
+                            }
                         }
                     }
                 }
@@ -655,6 +732,7 @@ fun BuildTtslCampaignsScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -725,17 +803,37 @@ private fun ConsensusBarRow(letter: String, pct: Int, color: Color, badge: Strin
 
 @Composable
 private fun ViewfinderSignerFrame(heightDp: Int, isRecording: Boolean) {
-    Box(Modifier.fillMaxWidth().height(heightDp.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF050810))) {
-        Image(painter = painterResource(id = R.drawable.img_pip_tsl_indo_trini), contentDescription = "TSL Signer", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(heightDp.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF151226), Color(0xFF050810)))),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.img_campaign_female_signer),
+            contentDescription = "TSL Female Interpreter",
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.BottomCenter,
+            modifier = Modifier.fillMaxSize().padding(top = 6.dp)
+        )
         FullscreenCornerIcon(tint = Color(0xCCF8FAFC), modifier = Modifier.fillMaxSize().padding(12.dp))
         if (isRecording) {
+            var elapsedSec by remember { mutableStateOf(0) }
+            LaunchedEffect(isRecording) {
+                while (isRecording) {
+                    kotlinx.coroutines.delay(1000L)
+                    elapsedSec += 1
+                }
+            }
             Row(
                 Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xCC0B101B)).padding(horizontal = 9.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFFEF4444)))
-                Text("00:24", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(InclusaveConfig.formatElapsedMmSs(elapsedSec), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -745,29 +843,46 @@ private fun ViewfinderSignerFrame(heightDp: Int, isRecording: Boolean) {
 private fun CampaignHubTile(
     title: String,
     subtitle: String,
-    iconKind: String,
-    grad: List<Color>,
+    iconRes: Int,
     highlighted: Boolean,
     modifier: Modifier,
     onClick: () -> Unit
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.linearGradient(grad))
-            .border(if (highlighted) 1.5.dp else 0.8.dp, if (highlighted) Color(0x8CFACC15) else Color(0x2894A3B8), RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0x990A0D18))
+            .border(
+                if (highlighted) 1.5.dp else 1.dp,
+                if (highlighted) InclusaveCampaignTheme.BeveledRimBrush else Color(0x40D7A5FF).let { Brush.linearGradient(listOf(it, Color(0x227C3AED))) },
+                RoundedCornerShape(20.dp)
+            )
             .clickable { onClick() }
-            .padding(vertical = 16.dp, horizontal = 10.dp),
+            .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        if (iconKind == "aa") {
-            Text("Aa", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        } else {
-            CampaignVectorGlyph(iconKind, Color.White, Modifier.size(24.dp))
-        }
-        Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, textAlign = TextAlign.Center)
-        Text(subtitle, color = Color(0xFFCBD5E1), fontSize = 11.sp, textAlign = TextAlign.Center)
+        Image(
+            painter = painterResource(id = iconRes),
+            contentDescription = title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth(0.74f)
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(18.dp))
+        )
+        Text(
+            text = title,
+            style = InclusaveCampaignTheme.ButtonTitleStyle.copy(fontSize = 15.sp),
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
+        Text(
+            text = subtitle,
+            style = InclusaveCampaignTheme.BodyStyle.copy(fontSize = 11.sp, lineHeight = 14.sp),
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
     }
 }
 

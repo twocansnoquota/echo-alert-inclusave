@@ -40,7 +40,9 @@ HAND_LANDMARKER_URL = (
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
     "hand_landmarker/float16/1/hand_landmarker.task"
 )
-DEFAULT_MODEL_CACHE = Path(r"C:\Users\bajic\Desktop\r620_studio\venvs\sign_sync\models")
+DEFAULT_MODEL_CACHE = Path(
+    os.environ.get("INCLUSAVE_MODEL_CACHE", str(Path.home() / ".cache" / "inclusave" / "models"))
+)
 
 
 def format_vtt_ts(sec: float) -> str:

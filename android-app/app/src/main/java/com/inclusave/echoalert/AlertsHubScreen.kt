@@ -98,48 +98,28 @@ private data class CalmAlertEntry(
 )
 
 private val CalmAlertsSeed = listOf(
-    CalmAlertEntry(
-        id = "a1",
-        category = "Weather",
-        severity = "ADVISORY",
-        title = "Heavy Rainfall & Localized Street Flooding",
-        subtitle = "Point Fortin & Siparia · Watch TSL Briefing ›",
-        timeLabel = "18m ago",
-        learnKey = "weather",
-        headerTitle = "Weather Advisory",
-        actions = listOf(
-            "Move vehicles from low-lying drains" to "amber",
-            "Keep power bank & flashlight charged" to "teal"
-        )
-    ),
-    CalmAlertEntry(
-        id = "a2",
-        category = "Roads",
-        severity = "WATCH",
-        title = "Southern Main Road Closure Near Guapo",
-        subtitle = "Diversion via Vance River bypass · TSL ›",
-        timeLabel = "42m ago",
-        learnKey = "traffic",
-        headerTitle = "Road Watch",
-        actions = listOf(
-            "Plan detour via Vance River bypass" to "amber",
-            "Avoid crossing standing floodwater" to "teal"
-        )
-    ),
-    CalmAlertEntry(
-        id = "a3",
-        category = "Utilities",
-        severity = "INFO",
-        title = "WASA Low Pressure — Region 3 Restoration",
-        subtitle = "Booster maintenance completing by 6:00 PM · TSL ›",
-        timeLabel = "2h ago",
-        learnKey = "utilities",
-        headerTitle = "Utility Advisory",
-        actions = listOf(
-            "Store 24-hour drinking water reserve" to "amber",
-            "Check restoration SMS relay notice" to "teal"
-        )
-    )
+    // Weather (6 entries)
+    CalmAlertEntry("w1", "Weather", "ADVISORY", "Heavy Rainfall & Localized Street Flooding", "Point Fortin & Siparia · Watch TSL Briefing ›", "12m ago", "weather", "Weather Advisory", listOf("Move vehicles from low-lying drains" to "amber", "Keep power bank & flashlight charged" to "teal")),
+    CalmAlertEntry("w2", "Weather", "WATCH", "Caroni River Basin Gauge Watch (4.2m)", "St. Helena & Kelly Village · TSL ›", "28m ago", "weather", "River Basin Watch", listOf("Monitor river gauge updates hourly" to "amber", "Prepare elevated safe-room kit" to "teal")),
+    CalmAlertEntry("w3", "Weather", "ADVISORY", "Gusty Winds & Thunderstorms (55 km/h)", "North Coast & Maracas · TSL ›", "45m ago", "weather", "Wind Advisory", listOf("Secure loose outdoor roofs & awnings" to "amber", "Avoid open coastal overlooks" to "teal")),
+    CalmAlertEntry("w4", "Weather", "INFO", "Saharan Dust Plume — Moderate Haze", "Port of Spain & Chaguanas · TSL ›", "1h ago", "weather", "Air Quality Notice", listOf("Keep asthma inhalers accessible" to "amber", "Close windward louvers during peak haze" to "teal")),
+    CalmAlertEntry("w5", "Weather", "WATCH", "Coastal Swell & High-Tide Surge Notice", "Mayaro, Manzanilla & Tobago East · TSL ›", "2h ago", "weather", "Coastal Swell Watch", listOf("Avoid shoreline fishing & bathing" to "amber", "Check ferry schedule before travel" to "teal")),
+    CalmAlertEntry("w6", "Weather", "INFO", "Afternoon Heat Index Advisory (34°C)", "San Fernando & Princes Town · TSL ›", "3h ago", "weather", "Heat Advisory", listOf("Hydrate every 30 minutes outdoors" to "amber", "Check on elderly & Deaf neighbours" to "teal")),
+
+    // Roads (6 entries)
+    CalmAlertEntry("r1", "Roads", "WATCH", "Southern Main Road Closure Near Guapo", "Diversion via Vance River bypass · TSL ›", "18m ago", "traffic", "Road Watch", listOf("Plan detour via Vance River bypass" to "amber", "Avoid crossing standing floodwater" to "teal")),
+    CalmAlertEntry("r2", "Roads", "ADVISORY", "Flooded Lanes — Uriah Butler Highway Southbound", "Near Grand Bazaar / Bamboo #2 · TSL ›", "34m ago", "traffic", "Highway Advisory", listOf("Use Churchill-Roosevelt alternate route" to "amber", "Expect 25 min delay southbound" to "teal")),
+    CalmAlertEntry("r3", "Roads", "WATCH", "Bridge Structural Inspection — Manzanilla Stretch", "Single-lane alternating traffic · TSL ›", "52m ago", "traffic", "Bridge Inspection", listOf("Follow flag-officer hand signals" to "amber", "Heavy trucks rerouted via Sangre Grande" to "teal")),
+    CalmAlertEntry("r4", "Roads", "ADVISORY", "Landslip Clearance — Lady Young Road", "Crews clearing debris near Lookout · TSL ›", "1h ago", "traffic", "Slope Clearance", listOf("Use Saddle Road or Morvant bypass" to "amber", "Watch for wet road signage" to "teal")),
+    CalmAlertEntry("r5", "Roads", "INFO", "Port of Spain Ferry Terminal Boarding Queue", "Accessible boarding lane open · TSL ›", "2h ago", "traffic", "Transit Advisory", listOf("Use visual boarding displays at Gate 2" to "amber", "Arrive 30 min prior to sailing" to "teal")),
+    CalmAlertEntry("r6", "Roads", "INFO", "Priority Bus Route Wet-Weather Speed Limit", "Maxi-taxi & PTSC visual alerts active · TSL ›", "3h ago", "traffic", "Transit Notice", listOf("Allow extra commute buffer" to "amber", "Check visual stop indicators" to "teal")),
+
+    // Utilities (5 entries)
+    CalmAlertEntry("u1", "Utilities", "INFO", "WASA Low Pressure — Region 3 Restoration", "Booster maintenance in progress · TSL ›", "22m ago", "utilities", "Utility Advisory", listOf("Store 24-hour drinking water reserve" to "amber", "Check restoration SMS relay notice" to "teal")),
+    CalmAlertEntry("u2", "Utilities", "ADVISORY", "T&TEC Scheduled Feeder Maintenance — Arima", "Visual outage notice for Sector 4 · TSL ›", "48m ago", "utilities", "Power Advisory", listOf("Charge phones & visual flash alert hubs" to "amber", "Unplug sensitive electronics" to "teal")),
+    CalmAlertEntry("u3", "Utilities", "INFO", "Mobile Data Congestion — South Trinidad", "High rainfall load; SMS 999 Relay unaffected · TSL ›", "1h ago", "utilities", "Telecom Notice", listOf("Use offline TSL Emergency Vector if needed" to "amber", "Prefer Text 999 Relay over video calls" to "teal")),
+    CalmAlertEntry("u4", "Utilities", "INFO", "San Fernando General — Visual Triage Desk Active", "On-site TSL interpreter video kiosk online · TSL ›", "2h ago", "utilities", "Public Service", listOf("Present Inclusave Medical ID card at desk" to "amber", "Text relay kiosk available in lobby" to "teal")),
+    CalmAlertEntry("u5", "Utilities", "ADVISORY", "WASA Desalcott Line Flushing — Point Lisas", "Temporary reduced flow in Couva · TSL ›", "4h ago", "utilities", "Water Advisory", listOf("Run tap briefly once pressure returns" to "amber", "Check official WASA schedule" to "teal"))
 )
 
 @Composable
@@ -161,6 +141,18 @@ fun AlertsHubScreen(
     var selectedCat by remember { mutableStateOf("All") }
     var location by remember { mutableStateOf("South Trinidad") }
     var selectedAdvisory by remember { mutableStateOf<CalmAlertEntry?>(null) }
+    var draftReportKind by remember { mutableStateOf("Flood") }
+    var draftReportText by remember { mutableStateOf("") }
+    var draftReportConsent by remember { mutableStateOf(true) }
+    var communityReports by remember {
+        mutableStateOf(
+            listOf(
+                Triple("Flood", "Standing water building near Guapo junction — caution for low vehicles.", "Corroborated (4) · 12m ago"),
+                Triple("Accessibility", "Emergency shelter ramp at Arima Town Hall is clear and well-lit.", "Community Verified · 38m ago"),
+                Triple("Road", "Fallen branch partially blocking eastbound lane on Southern Main Road.", "Unverified · 51m ago")
+            )
+        )
+    }
     val hasVerifiedEmergency = notice != null && notice.verified
 
     // =========================================================================
@@ -226,16 +218,19 @@ fun AlertsHubScreen(
                             .fillMaxWidth()
                             .background(Color(0xFF141B2D))
                     ) {
+                        var alertVideoPosMs by remember(story.id) { mutableStateOf(0L) }
                         UniversalDualVideoBox(
                             story = story,
                             serverUrl = serverUrl,
                             isPaused = isPaused,
+                            onPositionMs = { alertVideoPosMs = it },
                             onToggleMasterPlay = { isPaused = !isPaused },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1.50f)
                         )
                         // Exact Borderless v3 Control Strip
+                        val liveAlertProgress = ((alertVideoPosMs / 60_000f).coerceIn(0.02f, 1f))
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -254,7 +249,7 @@ fun AlertsHubScreen(
                             Box(Modifier.weight(1f).height(16.dp), contentAlignment = Alignment.CenterStart) {
                                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xFF2B3A55)))
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.fillMaxWidth(0.38f).height(3.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xFFE2E8F0)))
+                                    Box(Modifier.fillMaxWidth(liveAlertProgress).height(3.dp).clip(RoundedCornerShape(99.dp)).background(Color(0xFFE2E8F0)))
                                     Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFFF8FAFC)))
                                 }
                             }
@@ -487,45 +482,55 @@ fun AlertsHubScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 18.dp)
         ) {
-            // 2. Flagship "You Are Ready" Vigilance Hero Card with Subtle Radar Arcs & Topographic Grid
+            // 2. Flagship "You Are Ready" Vigilance Hero Card — Splash-Style Glass + Off-White-to-Orange Multiply Concentric Glow
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(
                             if (hasVerifiedEmergency)
-                                Brush.linearGradient(listOf(Color(0xFF450A0A), Color(0xFF1F1118)))
+                                InclusaveDesignTokens.EmergencyHeroBrush
                             else
-                                Brush.linearGradient(listOf(Color(0xFF132232), Color(0xFF101927)))
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF14243A), Color(0xFF1A2233), Color(0xFF281D18))
+                                )
                         )
                         .border(
-                            0.9.dp,
-                            if (hasVerifiedEmergency) Color(0x88EF4444) else Color(0x402DD4BF),
-                            RoundedCornerShape(16.dp)
+                            1.dp,
+                            if (hasVerifiedEmergency) androidx.compose.ui.graphics.SolidColor(Color(0x99EF4444)) else InclusaveDesignTokens.SpecularCardBorderBrush,
+                            RoundedCornerShape(18.dp)
                         )
                 ) {
-                    // Subtle Concentric Radar Arcs & Grid Overlay (Calm Vigilance Signature Texture)
+                    // Off-White -> Warm Orange Multiply Gradient Overlay + Popping Concentric Radar Circles
                     if (!hasVerifiedEmergency) {
                         Canvas(modifier = Modifier.matchParentSize()) {
                             val w = size.width
                             val h = size.height
-                            val gridCol = Color(0x142DD4BF)
-                            for (i in 1..6) {
-                                val x = w * (i / 6f)
-                                drawLine(gridCol, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
-                            }
-                            for (j in 1..4) {
-                                val y = h * (j / 4f)
-                                drawLine(gridCol, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
-                            }
-                            val center = Offset(w * 0.90f, h * 0.85f)
-                            listOf(0.22f, 0.38f, 0.56f, 0.74f).forEach { r ->
+                            drawRect(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(Color(0x38FFF8ED), Color(0x52FB923C), Color(0x3DE86F1C)),
+                                    start = Offset(0f, 0f),
+                                    end = Offset(w, h)
+                                ),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.Multiply
+                            )
+                            val center = Offset(w * 0.86f, h * 0.72f)
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0x40FDBA74), Color(0x222CC8F2), Color.Transparent),
+                                    center = center,
+                                    radius = w * 0.75f
+                                ),
+                                center = center,
+                                radius = w * 0.75f
+                            )
+                            listOf(0.20f, 0.35f, 0.50f, 0.66f).forEach { r ->
                                 drawCircle(
-                                    color = Color(0x1F2DD4BF),
+                                    color = Color(0x4DFDBA74),
                                     radius = w * r,
                                     center = center,
-                                    style = Stroke(width = 1.2f)
+                                    style = Stroke(width = 1.6f)
                                 )
                             }
                         }
@@ -533,69 +538,61 @@ fun AlertsHubScreen(
 
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(15.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(99.dp))
-                                    .background(if (hasVerifiedEmergency) Color(0x44EF4444) else Color(0xFF13313B))
+                                    .background(if (hasVerifiedEmergency) Color(0x44EF4444) else InclusaveDesignTokens.AccentTealSurface)
                                     .padding(horizontal = 9.dp, vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Box(Modifier.size(6.dp).clip(CircleShape).background(if (hasVerifiedEmergency) Color(0xFFEF4444) else Color(0xFF2DD4BF)))
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(if (hasVerifiedEmergency) Color(0xFFEF4444) else InclusaveDesignTokens.AccentTeal))
                                 Text(
                                     if (hasVerifiedEmergency) "ACTIVE EMERGENCY" else "NETWORK CLEAR · MONITORING",
-                                    color = if (hasVerifiedEmergency) Color(0xFFFCA5A5) else Color(0xFF5EEAD4),
+                                    color = if (hasVerifiedEmergency) Color(0xFFFCA5A5) else InclusaveDesignTokens.AccentTealText,
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     letterSpacing = 0.5.sp
                                 )
                             }
-                            Text("TTMS · ODPM", color = Color(0xFF94A3B8), fontSize = 10.5.sp, fontWeight = FontWeight.Medium)
+                            Text("TTMS · ODPM", color = InclusaveDesignTokens.TextSecondary, fontSize = 10.5.sp, fontWeight = FontWeight.Medium)
                         }
 
                         Text(
                             if (hasVerifiedEmergency) notice!!.title else "You Are Ready",
-                            color = Color(0xFFF8FAFC),
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = (-0.35).sp
+                            color = InclusaveDesignTokens.TextPrimary,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.4).sp
                         )
-                        Text(
-                            if (hasVerifiedEmergency) "${notice!!.region} · Tap below for live TSL emergency guidance."
-                            else "CAP Broadcasts & Ambient Sentinel armed quietly.",
-                            color = Color(0xFF94A3B8),
-                            fontSize = 12.5.sp,
-                            lineHeight = 16.5.sp
-                        )
+                        if (hasVerifiedEmergency) {
+                            Text(
+                                "${notice!!.region} · Tap below for live TSL emergency guidance.",
+                                color = InclusaveDesignTokens.AccentRedText,
+                                fontSize = 12.5.sp
+                            )
+                        }
 
-                        // 3 Live Readiness Telemetry Chips (Salted Teal, Sky, and Warm Amber-Gold)
-                        Column(verticalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        // Compact 2-Button Readiness Row (Territory-derived emergency number, icons always kept!)
+                        val activeEmgNum = LanguagePackManager.activeTerritory().emergencyRelay
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             ReadinessChip(
-                                label = "999 Text Relay · Online",
-                                dotColor = Color(0xFF2DD4BF),
-                                bgColor = Color(0xCC112A32),
-                                borderColor = Color(0x502DD4BF),
+                                label = "$activeEmgNum - Online",
+                                dotColor = InclusaveDesignTokens.AccentTeal,
+                                bgColor = Color(0xD90D2B33),
+                                borderColor = Color(0x661AD1A8),
                                 onClick = onOpenSos
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ReadinessChip(
-                                    label = "Family Circle · 3 Ready",
-                                    dotColor = Color(0xFF38BDF8),
-                                    bgColor = Color(0xCC132338),
-                                    borderColor = Color(0x4538BDF8),
-                                    onClick = onOpenProfile
-                                )
-                                ReadinessChip(
-                                    label = "Haptics · Armed",
-                                    dotColor = Color(0xFFF59E0B),
-                                    bgColor = Color(0xCC2A2112),
-                                    borderColor = Color(0x66F59E0B),
-                                    onClick = { EchoHaptics.play(context, "confirm") }
-                                )
-                            }
+                            ReadinessChip(
+                                label = "Family - Ready",
+                                dotColor = InclusaveDesignTokens.AccentCyan,
+                                bgColor = Color(0xD910243C),
+                                borderColor = Color(0x662CC8F2),
+                                onClick = onOpenProfile
+                            )
                         }
                     }
                 }
@@ -605,37 +602,68 @@ fun AlertsHubScreen(
                 item { alertPanel() }
             }
 
-            // 3. Interactive Echo Sound Listener Bar with Miniature Acoustic Radar & Test Pill
+            // 3. Renovated Cinematic "Ambient" Card — Consistent with Home, Label & Dynamic Status Stacked Cleanly
             item {
+                val ambState by AmbientSoundListener.state.collectAsState()
+                val dynamicStatus = when {
+                    ambState.activeAlert != null -> ambState.activeAlert!!.type.label
+                    hasVerifiedEmergency -> "Alert Active"
+                    ambState.isListening -> "Listening"
+                    else -> "Quiet"
+                }
+                val statusColor = when {
+                    ambState.activeAlert != null || hasVerifiedEmergency -> InclusaveDesignTokens.AccentRedText
+                    ambState.isListening -> InclusaveDesignTokens.AccentEmeraldText
+                    else -> InclusaveDesignTokens.TextSecondary
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF131D2B))
-                        .border(0.8.dp, Color(0x302DD4BF), RoundedCornerShape(14.dp))
+                        .inclusaveGlassCard(16.dp)
                         .clickable { onOpenAmbientListener() }
-                        .padding(horizontal = 13.dp, vertical = 11.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    AmbientWaveformIcon(tint = Color(0xFF5EEAD4), modifier = Modifier.size(20.dp))
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Echo Sound Listener", color = Color(0xFFF8FAFC), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Text(" · Quiet", color = Color(0xFF94A3B8), fontSize = 13.sp)
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(InclusaveDesignTokens.AccentTealSurface)
+                            .border(0.8.dp, Color(0x551AD1A8), RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AmbientWaveformIcon(tint = InclusaveDesignTokens.AccentTealText, modifier = Modifier.size(20.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "Ambient",
+                            color = InclusaveDesignTokens.TextPrimary,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                        Text(
+                            dynamicStatus,
+                            color = statusColor,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
                     }
                     // Miniature Radar Spectrum Box
                     Box(
                         Modifier
-                            .size(width = 40.dp, height = 24.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .size(width = 42.dp, height = 26.dp)
+                            .clip(RoundedCornerShape(7.dp))
                             .background(Color(0xFF0E232B))
-                            .border(0.7.dp, Color(0x402DD4BF), RoundedCornerShape(6.dp)),
+                            .border(0.7.dp, Color(0x451AD1A8), RoundedCornerShape(7.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(Modifier.fillMaxSize().padding(3.dp)) {
                             val w = size.width; val h = size.height
-                            drawCircle(Color(0x332DD4BF), radius = h * 0.65f, center = Offset(w * 0.5f, h * 0.9f), style = Stroke(1f))
-                            drawCircle(Color(0x552DD4BF), radius = h * 0.35f, center = Offset(w * 0.5f, h * 0.9f), style = Stroke(1f))
+                            drawCircle(Color(0x331AD1A8), radius = h * 0.65f, center = Offset(w * 0.5f, h * 0.9f), style = Stroke(1f))
+                            drawCircle(Color(0x551AD1A8), radius = h * 0.35f, center = Offset(w * 0.5f, h * 0.9f), style = Stroke(1f))
                             listOf(0.25f to 0.3f, 0.42f to 0.65f, 0.58f to 0.85f, 0.75f to 0.45f).forEach { (fx, fh) ->
                                 drawLine(Color(0xFF5EEAD4), Offset(w * fx, h), Offset(w * fx, h * (1f - fh)), strokeWidth = 2f, cap = StrokeCap.Round)
                             }
@@ -644,36 +672,159 @@ fun AlertsHubScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF1E293B))
-                            .border(0.7.dp, Color(0x3894A3B8), RoundedCornerShape(8.dp))
+                            .background(InclusaveDesignTokens.SurfaceElevated)
+                            .border(0.8.dp, InclusaveDesignTokens.BorderInteractive, RoundedCornerShape(8.dp))
                             .clickable { onOpenAmbientListener() }
-                            .padding(horizontal = 11.dp, vertical = 5.dp)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text("Test", color = Color(0xFFE2E8F0), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                        Text("Test", color = InclusaveDesignTokens.TextPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
 
-            // 4. Salted Warm Amber-Gold Category Filter Pills
+            // 4. Clean Borderless Category Tabs with Silver-White Underline (Zero Pill Shapes)
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("All", "Weather", "Roads", "Utilities", "Preparedness")) { cat ->
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+                ) {
+                    items(listOf("All", "Weather", "Roads", "Utilities", "Community")) { cat ->
                         val active = selectedCat == cat
-                        Box(
+                        Column(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(99.dp))
-                                .background(if (active) Color(0xFF2B2214) else Color(0xFF141B2D))
-                                .border(0.9.dp, if (active) Color(0x88D97706) else Color(0x2894A3B8), RoundedCornerShape(99.dp))
                                 .clickable { selectedCat = cat }
-                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                .padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                cat,
-                                color = if (active) Color(0xFFFBBF24) else Color(0xFF94A3B8),
-                                fontSize = 12.sp,
-                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
+                                text = if (cat == "All") "Overview" else cat,
+                                color = if (active) Color(0xFFF8FAFC) else InclusaveDesignTokens.TextSecondary,
+                                fontSize = 13.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(if (active) 36.dp else 0.dp)
+                                    .height(2.5.dp)
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .background(if (active) Color(0xFFE2E8F0) else Color.Transparent)
                             )
                         }
+                    }
+                }
+            }
+
+            // 4b. Community Reports Screen (Clearly Distinguished from Official CAP 1.2 Alerts)
+            if (selectedCat == "Community") {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .inclusaveGlassCard(14.dp)
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Community Observations", color = InclusaveDesignTokens.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "NON-OFFICIAL",
+                                color = InclusaveDesignTokens.AccentAmberText,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(InclusaveDesignTokens.AccentAmberSurface)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                        Text(
+                            "Submit local flood, road, utility, or accessibility observations. Community reports are moderated separately from official CAP 1.2 alerts.",
+                            color = InclusaveDesignTokens.TextSecondary,
+                            fontSize = 11.5.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Flood", "Road", "Accessibility", "Utility").forEach { kind ->
+                                val sel = draftReportKind == kind
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (sel) InclusaveDesignTokens.AccentBlue else InclusaveDesignTokens.SurfaceElevated)
+                                        .clickable { draftReportKind = kind }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                                ) {
+                                    Text(kind, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = draftReportText,
+                            onValueChange = { draftReportText = it },
+                            placeholder = { Text("Describe what you see in $location...", color = InclusaveDesignTokens.TextTertiary, fontSize = 12.sp) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = InclusaveDesignTokens.AccentCyan,
+                                unfocusedBorderColor = InclusaveDesignTokens.BorderInteractive
+                            )
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.clickable { draftReportConsent = !draftReportConsent }
+                            ) {
+                                Text(
+                                    if (draftReportConsent) "☑ Share area ($location)" else "☐ Share area",
+                                    color = InclusaveDesignTokens.TextSecondary,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(InclusaveDesignTokens.AccentTeal)
+                                    .clickable {
+                                        val txt = draftReportText.trim()
+                                        if (txt.isNotEmpty()) {
+                                            communityReports = listOf(Triple(draftReportKind, txt, "Submitted · Pending Review")) + communityReports
+                                            draftReportText = ""
+                                            EchoHaptics.play(context, "confirm")
+                                        }
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                            ) {
+                                Text("Submit Report", color = InclusaveDesignTokens.TextInverse, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                    }
+                }
+                items(communityReports) { (kind, msg, status) ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .inclusaveGlassCard(12.dp)
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(kind.uppercase(), color = InclusaveDesignTokens.AccentCyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(status, color = InclusaveDesignTokens.AccentAmberText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Text(msg, color = InclusaveDesignTokens.TextPrimary, fontSize = 12.5.sp)
                     }
                 }
             }

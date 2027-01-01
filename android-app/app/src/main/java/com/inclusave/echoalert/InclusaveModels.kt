@@ -3,17 +3,17 @@ package com.inclusave.echoalert
 import androidx.compose.ui.graphics.Color
 
 object InclusaveTokens {
-    val BgNavy = Color(0xFF0B101B)
-    val PanelNavy = Color(0xFF141B2D)
-    val TextWhite = Color(0xFFF8FAFC)
-    val TextMuted = Color(0xFF94A3B8)
-    val AccentCyan = Color(0xFF38BDF8)
-    val SelectedFill = Color(0xFF1B253A)
-    val AlertRed = Color(0xFFDC2626)
-    val WarnYellow = Color(0xFFF59E0B)
-    val StrokeLight = Color(0x2694A3B8)
-    val AmberBg = Color(0xFF78350F)
-    val GreenOk = Color(0xFF0F766E)
+    val BgNavy = InclusaveDesignTokens.BgCanvas
+    val PanelNavy = InclusaveDesignTokens.SurfaceBase
+    val TextWhite = InclusaveDesignTokens.TextPrimary
+    val TextMuted = InclusaveDesignTokens.TextSecondary
+    val AccentCyan = InclusaveDesignTokens.AccentCyan
+    val SelectedFill = InclusaveDesignTokens.SurfaceElevated
+    val AlertRed = InclusaveDesignTokens.AccentRed
+    val WarnYellow = InclusaveDesignTokens.AccentAmber
+    val StrokeLight = InclusaveDesignTokens.BorderSubtle
+    val AmberBg = InclusaveDesignTokens.AccentAmberSurface
+    val GreenOk = InclusaveDesignTokens.AccentTealSurface
 }
 
 enum class AppMode { SIMULATED, SANDBOX, LIVE_AUTHORIZED }

@@ -12,10 +12,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,8 +92,13 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             var textScale by remember { mutableStateOf(EchoPrefs.get(this@MainActivity).textScale) }
+            var showSplash by remember { mutableStateOf(true) }
             var showOnboarding by remember { mutableStateOf(!EchoPrefs.get(this@MainActivity).onboarded) }
-            MaterialTheme(colorScheme = EchoTheme.colors) {
+            MaterialTheme(colorScheme = InclusaveDarkColorScheme, typography = InclusaveTypography) {
+                if (showSplash) {
+                    InclusaveSplashOverlay(onFinished = { showSplash = false })
+                    return@MaterialTheme
+                }
                 val baseDensity = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * textScale)) {
                 val scope = rememberCoroutineScope()
@@ -261,6 +273,12 @@ class MainActivity : ComponentActivity() {
                     savedPrefs.fullLandscapeNav = fullLandscapeNav
                     savedPrefs.navLabels = navLabels
                     savedPrefs.textScale = textScale
+                }
+                LaunchedEffect(serverUrl) {
+                    InclusaveConfig.hydrateFromLocal(context)
+                    withContext(Dispatchers.IO) {
+                        InclusaveConfig.refreshFromServer(context, serverUrl)
+                    }
                 }
                 val deviceCredentialLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.StartActivityForResult()
@@ -486,15 +504,23 @@ class MainActivity : ComponentActivity() {
                     else -> selectedTab
                 }
 
-                // Swipe order follows the bottom bar, then the menu: Home, Alerts, Learn, Watch, Saved, Settings
-                val swipePages = listOf("Home", "Alerts", "Learn", "Watch", "Saved", "Settings")
+                // Swipe order follows active tabs (Learn excluded when deactivated in InclusaveConfig)
+                val swipePages = remember(InclusaveConfig.learnEnabled) {
+                    if (InclusaveConfig.learnEnabled) listOf("Home", "Alerts", "Learn", "Watch", "Saved", "Settings")
+                    else listOf("Home", "Alerts", "Watch", "Saved", "Settings")
+                }
                 fun navigateToPage(page: String) {
                     alertsTrayOpen = false
                     showHamburger = false
                     when (page) {
                         "Learn" -> {
-                            activeStory = leadStories.firstOrNull() ?: DemoSeedData.defaultLeadStories.first()
-                            currentRoute = "P2Study"
+                            if (InclusaveConfig.learnEnabled) {
+                                activeStory = leadStories.firstOrNull() ?: DemoSeedData.defaultLeadStories.first()
+                                currentRoute = "P2Study"
+                            } else {
+                                selectedTab = "Home"
+                                currentRoute = "Main"
+                            }
                         }
                         "Saved" -> currentRoute = "Saved"
                         "Settings" -> currentRoute = "Settings"
@@ -505,8 +531,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // SOS Screen B State (A19 truthful receipt)
-                var sosLandmark by remember { mutableStateOf("Arima Main Rd, Upper Floor") }
+                // SOS Screen B State (A19 truthful receipt — no hard-coded street landmark)
+                var sosLandmark by remember { mutableStateOf("") }
                 var sosMediaAttachedLocal by remember { mutableStateOf(false) }
                 var sosMediaConsented by remember { mutableStateOf(false) }
                 var sosFamilyConsented by remember { mutableStateOf(true) }
@@ -622,6 +648,12 @@ class MainActivity : ComponentActivity() {
                                         currentRoute = "Main"
                                     },
                                     onRequestAckMinimize = { launchAckMinimizeStep1() },
+                                    hideCategoryTabs = (currentRoute == "Settings"),
+                                    onLogoClick = {
+                                        activeStory = null
+                                        currentRoute = "Main"
+                                        selectedTab = "Home"
+                                    },
                                     onOpenSettings = { currentRoute = "Settings" },
                                     onOpenProfile = { currentRoute = "Settings" }
                                 )
@@ -717,13 +749,13 @@ class MainActivity : ComponentActivity() {
                                          alertsTrayOpen = false
                                          selectedTab = "Alerts"
                                          currentRoute = "Main"
-                                     } else if (tab == "Learn") {
+                                     } else if (tab == "Learn" && InclusaveConfig.learnEnabled) {
                                             alertsTrayOpen = false
                                             activeStory = leadStories.firstOrNull() ?: DemoSeedData.defaultLeadStories.first()
                                             currentRoute = "P2Study"
                                         } else if (!focusDimmed || (drawerOpen && bottomNavRevealed)) {
                                             alertsTrayOpen = false
-                                            selectedTab = tab
+                                            selectedTab = if (tab == "Learn") "Home" else tab
                                             currentRoute = "Main"
                                         }
                                     },
@@ -839,10 +871,16 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
-                            currentRoute == "Campaigns" -> {
+                            currentRoute == "Campaigns" && InclusaveConfig.campaignsEnabled -> {
                                 BuildTtslCampaignsScreen(
                                     onBack = { currentRoute = "Main" },
-                                    onOpenLearn = { p2ReturnRoute = "Campaigns"; currentRoute = "P2Study" }
+                                    onOpenLearn = {
+                                        if (InclusaveConfig.learnEnabled) {
+                                            p2ReturnRoute = "Campaigns"; currentRoute = "P2Study"
+                                        } else {
+                                            currentRoute = "Main"
+                                        }
+                                    }
                                 )
                             }
                             currentRoute == "AlertsHub" -> {
@@ -850,9 +888,13 @@ class MainActivity : ComponentActivity() {
                                     notice = notice,
                                     serverUrl = effectiveStreamBaseUrl,
                                     onOpenP2Study = { st ->
-                                        activeStory = st
-                                        p2ReturnRoute = "AlertsHub"
-                                        currentRoute = "P2Study"
+                                        if (InclusaveConfig.learnEnabled) {
+                                            activeStory = st
+                                            p2ReturnRoute = "AlertsHub"
+                                            currentRoute = "P2Study"
+                                        } else {
+                                            openStoryReader(st)
+                                        }
                                     },
                                     onBackHome = {
                                         selectedTab = "Home"
@@ -863,7 +905,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenProfile = { currentRoute = "Settings" }
                                 )
                             }
-                            currentRoute == "P2Study" -> {
+                            currentRoute == "P2Study" && InclusaveConfig.learnEnabled -> {
                                 val st = activeStory ?: leadStories.firstOrNull() ?: DemoSeedData.defaultLeadStories.first()
                                 P2StudyScreen(
                                     story = st,
@@ -1111,16 +1153,26 @@ class MainActivity : ComponentActivity() {
                                         }
                                                         val visibleTopStories = baseFiltered
                                         if (isLandscape) {
+                                            // Landscape intelligent collapse:
+                                            // - Side-by-side video (default in Landscape) -> collapse Top Stories / Community News panel to 0% so dual video takes full stage.
+                                            // - Stacked video (top/bottom) -> keep right-hand Top Stories & Community News panel visible.
+                                            // - Swiping right-to-left along the right edge slides out the temporary panel to switch dual videos.
+                                            var landscapeVideoStacked by remember { mutableStateOf(false) }
+                                            var landscapeEdgeDrawerOpen by remember { mutableStateOf(false) }
+                                            var edgeDrawerTab by remember { mutableStateOf("stories") }
+                                            val collapseRightPanel = !landscapeVideoStacked || heroSideBySide
+
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .weight(1f)
                                                     .navigationBarsPadding()
                                             ) {
-                                                // Main 2-panel stage: tapping anywhere outside dismisses open search or auto-hiding navbar
+                                                // Main stage: tapping anywhere outside dismisses open search or auto-hiding navbar
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxSize()
+                                                        .animateContentSize(animationSpec = tween(280))
                                                         .pointerInput(Unit) {
                                                             awaitPointerEventScope {
                                                                 while (true) {
@@ -1133,25 +1185,17 @@ class MainActivity : ComponentActivity() {
                                                             }
                                                         }
                                                         .padding(horizontal = 4.dp, vertical = 2.dp),
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    horizontalArrangement = Arrangement.spacedBy(if (collapseRightPanel) 0.dp else 6.dp)
                                                 ) {
-                                                    // Smoothly relinquish width to whichever Split-Screen Video mode is active:
-                                                    // - Normal Landscape (IDENTICAL locked width for BOTH Top Stories & Community News):
-                                                    //   65% Video (50/50 Subject Left + Signer Right) / 35% Right Panel (~20px narrower to widen Signer pane)
-                                                    // - Hero Wide Split-Screen: 82% Video Split-Screen / 18% Compact Story Rail (thumbnails + title overlays)
-                                                    // - Story Card Side-by-Side Playing: 26% Hero Left / 74% Expanded Story Card Split-Screen
-                                                    val targetLeftWeight = when {
-                                                        heroSideBySide -> 0.82f
-                                                        sideBySideStoryId != null -> 0.26f
-                                                        else -> 0.65f
-                                                    }
-                                                    val leftWeight by animateFloatAsState(targetLeftWeight, label = "landscapeLeftWeight")
-                                                    val rightWeight = (1f - leftWeight).coerceAtLeast(0.18f)
-
-                                                    // LEFT PANEL: Dedicated focal-point Video Panel (Subject Left + Signer Right)
-                                                    Box(Modifier.weight(leftWeight).fillMaxHeight()) {
+                                                    // LEFT PANEL: Dedicated focal-point Dual Video Stage (100% width when Side-by-Side; 65% when Stacked)
+                                                    Box(
+                                                        Modifier
+                                                            .weight(1f)
+                                                            .fillMaxHeight()
+                                                            .animateContentSize(animationSpec = tween(280))
+                                                    ) {
                                                         val safeLeadIdx = leadIdx.coerceIn(0, (filteredLeadStories.size - 1).coerceAtLeast(0))
-                                                        val promotedStory = if (heroSideBySide && heroSplitStoryId != null) {
+                                                        val promotedStory = if (heroSplitStoryId != null) {
                                                             (filteredLeadStories + visibleTopStories).firstOrNull { it.id == heroSplitStoryId }
                                                         } else null
                                                         val heroListForCard = if (promotedStory != null) listOf(promotedStory) else filteredLeadStories
@@ -1179,6 +1223,7 @@ class MainActivity : ComponentActivity() {
                                                             onEnterSideBySide = {
                                                                 sideBySideStoryId = null
                                                                 heroSideBySide = true
+                                                                landscapeVideoStacked = false
                                                                 if (activeLead != null) {
                                                                     heroSplitStoryId = activeLead.id
                                                                     playingStoryId = activeLead.id
@@ -1187,88 +1232,24 @@ class MainActivity : ComponentActivity() {
                                                             },
                                                             onExitSideBySide = {
                                                                 heroSideBySide = false
-                                                                heroSplitStoryId = null
                                                             },
                                                             onOpenSettings = { currentRoute = "Settings" },
                                                             onSelectDot = { leadIdx = it },
-                                                            onOpenStory = { st -> openStoryReader(st) }
+                                                            onOpenStory = { st -> openStoryReader(st) },
+                                                            onVideoStackedChanged = { isVert ->
+                                                                landscapeVideoStacked = isVert
+                                                                if (isVert) landscapeEdgeDrawerOpen = false
+                                                            }
                                                         )
                                                     }
-                                                    // RIGHT PANEL: Compact Switcher Rail during 82% Wide Split-Screen, or Intelligent Collapsible Top Stories & Community News
-                                                    Column(Modifier.weight(rightWeight).fillMaxHeight()) {
-                                                        if (heroSideBySide) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .fillMaxWidth()
-                                                                    .padding(bottom = 4.dp)
-                                                                    .clip(RoundedCornerShape(7.dp))
-                                                                    .background(Color(0xFF0A243D))
-                                                                    .border(1.dp, InclusaveTokens.AccentCyan, RoundedCornerShape(7.dp))
-                                                                    .clickable { heroSideBySide = false; heroSplitStoryId = null }
-                                                                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                                                                contentAlignment = Alignment.Center
-                                                            ) {
-                                                                Text("◂ Stories", color = Color(0xFFE0F2FE), fontSize = 12.sp, fontWeight = FontWeight.Black)
-                                                            }
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .fillMaxWidth()
-                                                                    .padding(bottom = 4.dp)
-                                                                    .clip(RoundedCornerShape(7.dp))
-                                                                    .background(Color(0xCC0A1523))
-                                                                    .border(1.dp, Color(0x3894A3B8), RoundedCornerShape(7.dp))
-                                                                    .clickable {
-                                                                        heroSideBySide = false
-                                                                        heroSplitStoryId = null
-                                                                        expandedRightSection = "community"
-                                                                    }
-                                                                    .padding(horizontal = 5.dp, vertical = 3.dp),
-                                                                contentAlignment = Alignment.Center
-                                                            ) {
-                                                                Text("Community (${communityNews.size})", color = Color(0xFF94A3B8), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                                            }
-                                                            LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                                items(visibleTopStories, key = { it.id }) { st ->
-                                                                    val isCur = heroSplitStoryId == st.id
-                                                                    Box(
-                                                                        modifier = Modifier
-                                                                            .fillMaxWidth()
-                                                                            .height(58.dp)
-                                                                            .clip(RoundedCornerShape(8.dp))
-                                                                            .background(Color(0xFF071525))
-                                                                            .border(1.5.dp, if (isCur) InclusaveTokens.AccentCyan else Color(0x4793C5FD), RoundedCornerShape(8.dp))
-                                                                            .clickable {
-                                                                                heroSplitStoryId = st.id
-                                                                                playingStoryId = st.id
-                                                                                pausedStoryId = null
-                                                                            }
-                                                                    ) {
-                                                                        LayerCSceneArt(st.sceneKind, Modifier.fillMaxSize())
-                                                                        Box(
-                                                                            modifier = Modifier
-                                                                                .align(Alignment.BottomStart)
-                                                                                .fillMaxWidth()
-                                                                                .background(
-                                                                                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                                                        listOf(Color.Transparent, Color(0xCC040B14), Color(0xF5040B14))
-                                                                                    )
-                                                                                )
-                                                                                .padding(start = 5.dp, end = 5.dp, top = 10.dp, bottom = 4.dp)
-                                                                        ) {
-                                                                            Text(
-                                                                                st.headline,
-                                                                                color = Color.White,
-                                                                                fontSize = 12.sp,
-                                                                                lineHeight = 11.sp,
-                                                                                fontWeight = FontWeight.ExtraBold,
-                                                                                maxLines = 2,
-                                                                                overflow = TextOverflow.Ellipsis
-                                                                            )
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        } else {
+                                                    // RIGHT PANEL: Visible when videos are STACKED; collapses smoothly when Side-by-Side
+                                                    AnimatedVisibility(
+                                                        visible = !collapseRightPanel,
+                                                        enter = expandHorizontally(animationSpec = tween(280)) + fadeIn(tween(220)),
+                                                        exit = shrinkHorizontally(animationSpec = tween(240)) + fadeOut(tween(160)),
+                                                        modifier = Modifier.fillMaxHeight()
+                                                    ) {
+                                                    Column(Modifier.fillMaxWidth(0.36f).fillMaxHeight()) {
                                                         val topExp = expandedRightSection == "top_stories"
                                                         val commExp = expandedRightSection == "community"
                                                         if (!topExp) {
@@ -1313,8 +1294,9 @@ class MainActivity : ComponentActivity() {
                                                                         modifier = Modifier.fillMaxWidth().alpha(if (focusDimmed) 0.28f else 1f),
                                                                         onToggleSideBySide = {
                                                                             heroSideBySide = false
-                                                                            heroSplitStoryId = null
-                                                                            sideBySideStoryId = if (sideBySideStoryId == st.id) null else st.id
+                                                                            heroSplitStoryId = st.id
+                                                                            playingStoryId = st.id
+                                                                            pausedStoryId = null
                                                                         },
                                                                         onPromoteFullSplit = {
                                                                             sideBySideStoryId = null
@@ -1377,6 +1359,184 @@ class MainActivity : ComponentActivity() {
                                                                 }
                                                             }
                                                         }
+                                                    }
+                                                    }
+                                                }
+
+                                                // RIGHT-EDGE SWIPE ZONE (when collapsed in Side-by-Side):
+                                                // Swiping right-to-left along the right edge smoothly animates out the temporary story switcher panel
+                                                if (collapseRightPanel && !landscapeEdgeDrawerOpen) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .align(Alignment.CenterEnd)
+                                                            .fillMaxHeight()
+                                                            .width(30.dp)
+                                                            .zIndex(24f)
+                                                            .pointerInput(Unit) {
+                                                                detectHorizontalDragGestures { change, dragAmount ->
+                                                                    if (dragAmount < -14f) {
+                                                                        change.consume()
+                                                                        landscapeEdgeDrawerOpen = true
+                                                                    }
+                                                                }
+                                                            }
+                                                            .clickable { landscapeEdgeDrawerOpen = true },
+                                                        contentAlignment = Alignment.CenterEnd
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .padding(end = 3.dp)
+                                                                .width(4.dp)
+                                                                .height(54.dp)
+                                                                .clip(RoundedCornerShape(99.dp))
+                                                                .background(
+                                                                    Brush.verticalGradient(
+                                                                        listOf(Color(0xAA67E8F9), Color(0xCC22D3EE), Color(0xAA67E8F9))
+                                                                    )
+                                                                )
+                                                        )
+                                                    }
+                                                }
+
+                                                // Click-away scrim when temporary right-edge drawer is open
+                                                if (collapseRightPanel && landscapeEdgeDrawerOpen) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxSize()
+                                                            .zIndex(25f)
+                                                            .background(Color(0x5502060C))
+                                                            .clickable(
+                                                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                                                indication = null
+                                                            ) { landscapeEdgeDrawerOpen = false }
+                                                    )
+                                                }
+
+                                                // Temporary Slide-Out Top Stories & Community News Drawer (Right-to-Left Swipe Reveal)
+                                                androidx.compose.animation.AnimatedVisibility(
+                                                    visible = collapseRightPanel && landscapeEdgeDrawerOpen,
+                                                    enter = slideInHorizontally(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
+                                                    exit = slideOutHorizontally(animationSpec = tween(220)) { it } + fadeOut(tween(160)),
+                                                    modifier = Modifier
+                                                        .align(Alignment.CenterEnd)
+                                                        .zIndex(28f)
+                                                        .fillMaxWidth(0.42f)
+                                                        .fillMaxHeight()
+                                                ) {
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .fillMaxSize()
+                                                            .shadow(20.dp, RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                                                            .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                                                            .background(Color(0xF5090D16))
+                                                            .border(1.dp, Color(0x5522D3EE), RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                                                            .pointerInput(Unit) {
+                                                                detectHorizontalDragGestures { change, dragAmount ->
+                                                                    if (dragAmount > 18f) {
+                                                                        change.consume()
+                                                                        landscapeEdgeDrawerOpen = false
+                                                                    }
+                                                                }
+                                                            }
+                                                            .padding(8.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .clip(RoundedCornerShape(8.dp))
+                                                                        .background(if (edgeDrawerTab == "stories") Color(0xFF0E3A54) else Color(0xFF141B2D))
+                                                                        .border(1.dp, if (edgeDrawerTab == "stories") InclusaveTokens.AccentCyan else Color(0x3394A3B8), RoundedCornerShape(8.dp))
+                                                                        .clickable { edgeDrawerTab = "stories" }
+                                                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                                                ) {
+                                                                    Text("Top Stories (${visibleTopStories.size})", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                                }
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .clip(RoundedCornerShape(8.dp))
+                                                                        .background(if (edgeDrawerTab == "community") Color(0xFF0E3A54) else Color(0xFF141B2D))
+                                                                        .border(1.dp, if (edgeDrawerTab == "community") InclusaveTokens.AccentCyan else Color(0x3394A3B8), RoundedCornerShape(8.dp))
+                                                                        .clickable { edgeDrawerTab = "community" }
+                                                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                                                ) {
+                                                                    Text("Community", color = Color(0xFFCBD5E1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                                }
+                                                            }
+                                                            Text(
+                                                                "✕",
+                                                                color = Color(0xFF94A3B8),
+                                                                fontSize = 14.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                modifier = Modifier.clickable { landscapeEdgeDrawerOpen = false }.padding(4.dp)
+                                                            )
+                                                        }
+                                                        if (edgeDrawerTab == "stories") {
+                                                            LazyColumn(
+                                                                modifier = Modifier.fillMaxWidth().weight(1f),
+                                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                            ) {
+                                                                items(visibleTopStories, key = { "edge-${it.id}" }) { st ->
+                                                                    val isCur = heroSplitStoryId == st.id || playingStoryId == st.id
+                                                                    Row(
+                                                                        modifier = Modifier
+                                                                            .fillMaxWidth()
+                                                                            .clip(RoundedCornerShape(10.dp))
+                                                                            .background(if (isCur) Color(0xFF0D2842) else Color(0xFF111827))
+                                                                            .border(1.dp, if (isCur) InclusaveTokens.AccentCyan else Color(0x2894A3B8), RoundedCornerShape(10.dp))
+                                                                            .clickable {
+                                                                                heroSplitStoryId = st.id
+                                                                                playingStoryId = st.id
+                                                                                pausedStoryId = null
+                                                                                landscapeEdgeDrawerOpen = false
+                                                                            }
+                                                                            .padding(6.dp),
+                                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                                        verticalAlignment = Alignment.CenterVertically
+                                                                    ) {
+                                                                        Box(Modifier.size(width = 64.dp, height = 42.dp).clip(RoundedCornerShape(6.dp))) {
+                                                                            LayerCSceneArt(st.sceneKind, Modifier.fillMaxSize())
+                                                                        }
+                                                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                                            Text(st.headline, color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                                            Text(if (isCur) "● Playing Dual Feed" else "Tap to switch dual video", color = if (isCur) InclusaveTokens.AccentCyan else Color(0xFF94A3B8), fontSize = 10.sp)
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        } else {
+                                                            LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                                                item {
+                                                                    CommunityNewsSection(
+                                                                        items = communityNews,
+                                                                        selectedTopic = selectedCommunityTopic,
+                                                                        interestedIds = interestedCommunityIds,
+                                                                        focusDimmed = focusDimmed,
+                                                                        onSelectTopic = { selectedCommunityTopic = it },
+                                                                        onOpenPost = { post ->
+                                                                            landscapeEdgeDrawerOpen = false
+                                                                            activeCommunityPost = post
+                                                                            currentRoute = "CommunityReader"
+                                                                        },
+                                                                        onToggleInterest = { post ->
+                                                                            val wasLiked = interestedCommunityIds.contains(post.id)
+                                                                            interestedCommunityIds = if (wasLiked) interestedCommunityIds - post.id else interestedCommunityIds + post.id
+                                                                            communityNews = communityNews.map {
+                                                                                if (it.id == post.id) it.copy(interestedCount = (it.interestedCount + if (wasLiked) -1 else 1).coerceAtLeast(0)) else it
+                                                                            }
+                                                                        },
+                                                                        onOpenComposer = {
+                                                                            landscapeEdgeDrawerOpen = false
+                                                                            showCommunityComposer = true
+                                                                        }
+                                                                    )
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -1547,13 +1707,13 @@ class MainActivity : ComponentActivity() {
                                                                  selectedTab = "Alerts"
                                                                  currentRoute = "Main"
                                                                  landscapeNavVisible = true
-                                                             } else if (tab == "Learn") {
+                                                             } else if (tab == "Learn" && InclusaveConfig.learnEnabled) {
                                                                 alertsTrayOpen = false
                                                                 activeStory = leadStories.firstOrNull() ?: DemoSeedData.defaultLeadStories.first()
                                                                 currentRoute = "P2Study"
                                                             } else {
                                                                 alertsTrayOpen = false
-                                                                selectedTab = tab
+                                                                selectedTab = if (tab == "Learn") "Home" else tab
                                                                 currentRoute = "Main"
                                                             }
                                                         },
@@ -1571,60 +1731,203 @@ class MainActivity : ComponentActivity() {
                                         } else {
                                         LazyColumn(state = homeListState, modifier = Modifier.fillMaxWidth().weight(1f)) {
                                             item {
-                                                EditorialCategoryCarousel(categoriesList, selectedCategory, focusDimmed) { cat ->
-                                                    if (!focusDimmed) selectedCategory = cat
+                                                // Category Tabs Hidden by Default -> Smooth Accordion In (240ms), Faster Out (120ms)
+                                                var showCategoryAccordion by remember { mutableStateOf(false) }
+                                                Column(modifier = Modifier.fillMaxWidth()) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clickable { showCategoryAccordion = !showCategoryAccordion }
+                                                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                                    ) {
+                                                        Text(
+                                                            text = "Category · $selectedCategory",
+                                                            color = InclusaveDesignTokens.TextSecondary,
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.SemiBold
+                                                        )
+                                                        Text(
+                                                            text = if (showCategoryAccordion) "Hide ▲" else "Browse ▾",
+                                                            color = InclusaveDesignTokens.AccentCyan,
+                                                            fontSize = 11.5.sp,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    }
+                                                    androidx.compose.animation.AnimatedVisibility(
+                                                        visible = showCategoryAccordion,
+                                                        enter = androidx.compose.animation.expandVertically(
+                                                            animationSpec = androidx.compose.animation.core.tween(240)
+                                                        ) + androidx.compose.animation.fadeIn(
+                                                            animationSpec = androidx.compose.animation.core.tween(200)
+                                                        ),
+                                                        exit = androidx.compose.animation.shrinkVertically(
+                                                            animationSpec = androidx.compose.animation.core.tween(120)
+                                                        ) + androidx.compose.animation.fadeOut(
+                                                            animationSpec = androidx.compose.animation.core.tween(100)
+                                                        )
+                                                    ) {
+                                                        EditorialCategoryCarousel(categoriesList, selectedCategory, focusDimmed) { cat ->
+                                                            if (!focusDimmed) {
+                                                                selectedCategory = cat
+                                                                leadIdx = 0
+                                                                showCategoryAccordion = false
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             }
                                             item {
-                                                val activeLead = leadStories.getOrNull(leadIdx)
-                                                LeadStoryCard(
-                                                    stories = leadStories,
-                                                    activeIndex = leadIdx,
-                                                    tslUnavailable = simulateTslUnavailable || signCode == "NONE",
-                                                    signZoomMode = signZoomMode,
-                                                    serverUrl = effectiveStreamBaseUrl,
-                                                    isPlayingVideo = (activeLead != null && playingStoryId == activeLead.id),
-                                                    isPausedVideo = (activeLead != null && pausedStoryId == activeLead.id),
-                                                    slidUpCompact = false,
-                                                    pipInlayMode = pipInlayMode,
-                                                    captionsEnabled = captionsEnabled,
-                                                    signerCaptionMode = signerCaptionMode,
-                                                    heroSideBySide = heroSideBySide,
-                                                    onCollapseDrawer = { alertDrawerExpanded = false; previewActionId = null; bottomNavRevealed = false },
-                                                    onTogglePlay = {
-                                                        if (activeLead != null) toggleStoryPlayPause(activeLead)
-                                                    },
-                                                    onEnterSideBySide = {
-                                                        heroSideBySide = true
-                                                        if (activeLead != null) {
-                                                            playingStoryId = activeLead.id
-                                                            pausedStoryId = null
+                                                val catLeadStories = remember(leadStories, stories, selectedCategory) {
+                                                    if (selectedCategory.equals("Latest", ignoreCase = true)) {
+                                                        leadStories
+                                                    } else {
+                                                        (leadStories + stories)
+                                                            .distinctBy { it.id }
+                                                            .filter { it.category.equals(selectedCategory, ignoreCase = true) && !it.videoUrl.isNullOrBlank() }
+                                                    }
+                                                }
+                                                val activeLead = catLeadStories.getOrNull(leadIdx.coerceIn(0, (catLeadStories.size - 1).coerceAtLeast(0)))
+                                                if (catLeadStories.isEmpty()) {
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                                                            .inclusaveGlassCard(16.dp)
+                                                            .padding(18.dp),
+                                                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        Text(
+                                                            "No videos available in $selectedCategory yet",
+                                                            color = InclusaveDesignTokens.TextPrimary,
+                                                            fontSize = 15.sp,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                        Text(
+                                                            "Verified dual-feed broadcasts for $selectedCategory will appear here as soon as they are published.",
+                                                            color = InclusaveDesignTokens.TextSecondary,
+                                                            fontSize = 12.sp,
+                                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                                        )
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .clip(RoundedCornerShape(8.dp))
+                                                                .background(InclusaveDesignTokens.AccentBlue)
+                                                                .clickable { selectedCategory = "Latest"; leadIdx = 0 }
+                                                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                                                        ) {
+                                                            Text("Return to Latest", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                                         }
-                                                    },
-                                                    onExitSideBySide = { heroSideBySide = false },
-                                                    onOpenSettings = { currentRoute = "Settings" },
-                                                    onSelectDot = { leadIdx = it },
-                                                    onOpenStory = { st -> openStoryReader(st) }
-                                                )
+                                                    }
+                                                } else {
+                                                    LeadStoryCard(
+                                                        stories = catLeadStories,
+                                                        activeIndex = leadIdx.coerceIn(0, (catLeadStories.size - 1).coerceAtLeast(0)),
+                                                        tslUnavailable = simulateTslUnavailable || signCode == "NONE",
+                                                        signZoomMode = signZoomMode,
+                                                        serverUrl = effectiveStreamBaseUrl,
+                                                        isPlayingVideo = (activeLead != null && playingStoryId == activeLead.id),
+                                                        isPausedVideo = (activeLead != null && pausedStoryId == activeLead.id),
+                                                        slidUpCompact = false,
+                                                        pipInlayMode = pipInlayMode,
+                                                        captionsEnabled = captionsEnabled,
+                                                        signerCaptionMode = signerCaptionMode,
+                                                        heroSideBySide = heroSideBySide,
+                                                        onCollapseDrawer = { alertDrawerExpanded = false; previewActionId = null; bottomNavRevealed = false },
+                                                        onTogglePlay = {
+                                                            if (activeLead != null) toggleStoryPlayPause(activeLead)
+                                                        },
+                                                        onEnterSideBySide = {
+                                                            heroSideBySide = true
+                                                            if (activeLead != null) {
+                                                                playingStoryId = activeLead.id
+                                                                pausedStoryId = null
+                                                            }
+                                                        },
+                                                        onExitSideBySide = { heroSideBySide = false },
+                                                        onOpenSettings = { currentRoute = "Settings" },
+                                                        onSelectDot = { leadIdx = it },
+                                                        onOpenStory = { st -> openStoryReader(st) }
+                                                    )
+                                                }
                                             }
                                             item {
-                                                // Calm Ambient Sound Listener Status Pill (v3 Showcase Exact Match with 6-bar Waveform Icon)
-                                                Row(
+                                                // Retracted Left-Tagged Animated Ambient Pill (auto-expands full-width on alert!)
+                                                val homeAmbState by AmbientSoundListener.state.collectAsState()
+                                                val hasAmbAlert = homeAmbState.activeAlert != null || hasVerifiedEmergency
+                                                val homeAmbientStatus = when {
+                                                    homeAmbState.activeAlert != null -> homeAmbState.activeAlert!!.type.label
+                                                    hasVerifiedEmergency -> notice?.title ?: "Alert Active"
+                                                    homeAmbState.isListening -> "Listening"
+                                                    else -> "Quiet"
+                                                }
+                                                val homeAmbientColor = when {
+                                                    hasAmbAlert -> InclusaveDesignTokens.AccentRedText
+                                                    homeAmbState.isListening -> InclusaveDesignTokens.AccentEmeraldText
+                                                    else -> InclusaveDesignTokens.TextSecondary
+                                                }
+                                                val pulseTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "ambPulse")
+                                                val iconPulseAlpha by pulseTransition.animateFloat(
+                                                    initialValue = 0.45f,
+                                                    targetValue = 1.0f,
+                                                    animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                                                        animation = androidx.compose.animation.core.tween(850),
+                                                        repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                                                    ),
+                                                    label = "ambAlpha"
+                                                )
+                                                Box(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                                        .clip(RoundedCornerShape(12.dp))
-                                                        .background(Color(0xFF12232B))
-                                                        .border(0.8.dp, Color(0x452DD4BF), RoundedCornerShape(12.dp))
-                                                        .clickable { showAmbientListener = true }
-                                                        .padding(horizontal = 14.dp, vertical = 11.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                                    contentAlignment = Alignment.CenterStart
                                                 ) {
-                                                    AmbientWaveformIcon(tint = Color(0xFF5EEAD4), modifier = Modifier.size(20.dp))
-                                                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                                        Text("Ambient Sound Listener", color = Color(0xFFE2E8F0), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                                        Text(" · Quiet", color = Color(0xFF94A3B8), fontSize = 13.sp, fontWeight = FontWeight.Normal)
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .then(if (hasAmbAlert) Modifier.fillMaxWidth() else Modifier.wrapContentWidth())
+                                                            .clip(RoundedCornerShape(14.dp))
+                                                            .background(if (hasAmbAlert) Color(0xE63F151D) else Color(0xE60B1220))
+                                                            .border(
+                                                                1.dp,
+                                                                if (hasAmbAlert) Color(0x99F87171) else if (homeAmbState.isListening) Color(0x881AD1A8) else Color(0x44344B63),
+                                                                RoundedCornerShape(14.dp)
+                                                            )
+                                                            .clickable { showAmbientListener = true }
+                                                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(28.dp)
+                                                                .clip(RoundedCornerShape(8.dp))
+                                                                .background(if (hasAmbAlert) Color(0xFF7F1D1D) else InclusaveDesignTokens.AccentTealSurface)
+                                                                .alpha(if (homeAmbState.isListening || hasAmbAlert) iconPulseAlpha else 1f),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            AmbientWaveformIcon(
+                                                                tint = if (hasAmbAlert) Color(0xFFFCA5A5) else InclusaveDesignTokens.AccentTealText,
+                                                                modifier = Modifier.size(16.dp)
+                                                            )
+                                                        }
+                                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                                            Text(
+                                                                "Ambient",
+                                                                color = InclusaveDesignTokens.TextPrimary,
+                                                                fontSize = 12.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                maxLines = 1
+                                                            )
+                                                            Text(
+                                                                homeAmbientStatus,
+                                                                color = homeAmbientColor,
+                                                                fontSize = 10.5.sp,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                                maxLines = if (hasAmbAlert) 2 else 1
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }
@@ -2004,7 +2307,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 InsetExploreRow("Explore News Topics", "Latest, Politics, Sports, Lifestyle, Business", pill = selectedCategory) { showHamburger = false; showCategoriesDialog = true }
-                                InsetExploreRow("Accessibility & Signing", "Sign zoom, captions, haptics & wide video bar", pill = signCode) { showHamburger = false; currentRoute = "Settings" }
+                                InsetExploreRow("Accessibility & Settings", "Language packs, contrast, captions & alerts", pill = signCode) { showHamburger = false; currentRoute = "Settings" }
                                 InsetExploreRow("Settings & Diagnostics", "Server connection, privacy & test mode", showDivider = false) { showHamburger = false; currentRoute = "Settings" }
                             }
                             Spacer(Modifier.height(10.dp))
@@ -2015,6 +2318,7 @@ class MainActivity : ComponentActivity() {
                 if (showAmbientListener) {
                     AmbientListenerSheet(
                         context = this@MainActivity,
+                        serverUrl = effectiveStreamBaseUrl,
                         onRequestMicPermission = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
                         onOpenSos = { currentRoute = "SOS" },
                         onClose = { showAmbientListener = false }

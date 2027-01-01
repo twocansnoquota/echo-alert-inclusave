@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inclusave Mission Control — Unified Civic Media &amp; Life-Safety CMS</title>
+  <link rel="stylesheet" href="./mission_control.css?v=20261231mc1" />
+</head>
+<body>
+  <div class="mc-shell">
+    <!-- Left Navigation Rail (MC-00 through MC-09 using real audited CMS SVGs) -->
+    <aside class="mc-sidebar" aria-label="Mission Control Navigation">
+      <div class="mc-brand">
+        <div class="mc-brand-mark" aria-hidden="true">
+          <img src="./assets/mc_icons/dashboard.svg" alt="" style="width:18px;height:18px;filter:brightness(0)" />
+        </div>
+        <div class="mc-brand-text">
+          <div class="mc-brand-title">Inclusave</div>
+          <div class="mc-brand-sub">Mission Control</div>
+        </div>
+      </div>
+
+      <nav class="mc-nav" id="mc-nav">
+        <button type="button" class="mc-nav-item active" data-screen="mc00">
+          <img class="mc-nav-icon" src="./assets/mc_icons/dashboard.svg" alt="" />
+          <span class="mc-nav-label">Overview</span>
+        </button>
+        <button type="button" class="mc-nav-item" data-screen="mc01">
+          <img class="mc-nav-icon" src="./assets/mc_icons/video.svg" alt="" />
+          <span class="mc-nav-label">Dual-Feed Stories</span>
+        </button>
+        <button type="button" class="mc-nav-item" data-screen="mc02">
+          <img class="mc-nav-icon" src="./assets/mc_icons/checklist.svg" alt="" />
+          <span class="mc-nav-label">TSL Review Queue</span>
+          <span class="mc-nav-badge" id="badge-tsl-queue">4</span>
+        </button>
+        <button type="button" class="mc-nav-item" data-screen="mc03">
+          <img class="mc-nav-icon" src="./assets/mc_icons/alert.svg" alt="" />
+          <span class="mc-nav-label">CAP 1.2 Alerts</span>
+        </button>
+        <button type="button" class="mc-nav-item" data-screen="mc04">
+          <img class="mc-nav-icon" src="./assets/mc_icons/graduation.svg" alt="" />
+          <span class="mc-nav-label">Learn &amp; Campaigns</span>
+        </button>
+        <button type="button" class="mc-nav-item" data-screen="mc05">
+          <img class="mc-nav-icon" src="./assets/mc_icons/message.svg" alt="" />
+          <span class="mc-nav-label">Video Comments</span>
+        </button>
+        <button type="button" class="mc-nav-item" data-screen="mc09">
+          <img class="mc-nav-icon" src="./assets/mc_icons/antenna.svg" alt="" />
+          <span class="mc-nav-label">Messaging Hub</span>
+        </button>
+        <button type="button" class="mc-nav-item" data-screen="mc06">
+          <img class="mc-nav-icon" src="./assets/mc_icons/rocket.svg" alt="" />
+          <span class="mc-nav-label">OTA Releases</span>
+        </button>
+        <button type="button" class="mc-nav-item" data-screen="mc07">
+          <img class="mc-nav-icon" src="./assets/mc_icons/monitor.svg" alt="" />
+          <span class="mc-nav-label">Device Telemetry</span>
+        </button>
+        <button type="button" class="mc-nav-item" data-screen="mc08">
+          <img class="mc-nav-icon" src="./assets/mc_icons/settings.svg" alt="" />
+          <span class="mc-nav-label">Settings</span>
+        </button>
+      </nav>
+
+      <div style="padding:10px 12px;border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:6px">
+        <a href="./" class="mc-btn" style="text-decoration:none;font-size:0.75rem">Open Mobile Preview &rarr;</a>
+      </div>
+
+      <div class="mc-user-foot">
+        <div class="mc-avatar">DW</div>
+        <div class="mc-user-text">
+          <div style="font-size:0.8rem;font-weight:700;color:var(--text-primary)">David W.</div>
+          <div style="font-size:0.68rem;color:var(--text-tertiary)">Ops Lead &middot; RBAC Admin</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Shell -->
+    <div class="mc-main">
+      <header class="mc-topbar">
+        <div class="mc-crumb">
+          <span>Mission Control</span>
+          <span>/</span>
+          <strong id="mc-crumb-title">Operations Overview</strong>
+        </div>
+
+        <div class="mc-search-box" role="search">
+          <img src="./assets/mc_icons/search.svg" alt="" style="width:15px;height:15px;filter:brightness(0) invert(0.7)" />
+          <input id="mc-global-search" type="search" placeholder="Search stories, TSL cues, CAP alerts, devices... (Ctrl+K)" aria-label="Global Mission Control search" />
+        </div>
+
+        <div class="mc-top-actions">
+          <span class="mc-status-pill" id="mc-health-pill">
+            <span class="mc-status-dot"></span>
+            ALL SYSTEMS NOMINAL
+          </span>
+          <button type="button" class="mc-btn" id="mc-refresh-btn" title="Sync live backend data" style="min-height:34px;padding:6px 10px">
+            <img src="./assets/mc_icons/sync.svg" alt="Refresh" style="width:15px;height:15px;filter:brightness(0) invert(0.9)" />
+          </button>
+          <button type="button" class="mc-btn-emergency" id="mc-emergency-btn">
+            <img src="./assets/mc_icons/alert.svg" alt="" style="width:15px;height:15px;filter:brightness(0) invert(1)" />
+            EMERGENCY BROADCAST
+          </button>
+        </div>
+      </header>
+
+      <main class="mc-canvas" id="mc-canvas" aria-live="polite"></main>
+    </div>
+  </div>
+
+  <!-- Guarded Confirmation Dialog for High-Impact Actions -->
+  <div class="mc-modal-backdrop" id="mc-modal" role="dialog" aria-modal="true" aria-labelledby="mc-modal-title">
+    <div class="mc-modal">
+      <h2 id="mc-modal-title" style="margin:0;font-family:var(--font-display);font-size:1.15rem">Confirm High-Impact Action</h2>
+      <p id="mc-modal-body" style="margin:0;color:var(--text-secondary);font-size:0.86rem"></p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px">
+        <button type="button" class="mc-btn" id="mc-modal-cancel">Cancel</button>
+        <button type="button" class="mc-btn danger" id="mc-modal-confirm">Confirm &amp; Log Audit</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mc-toast" id="mc-toast" role="status"></div>
+  <script src="./mission_control.js?v=20261231mc1"></script>
+</body>
+</html>
