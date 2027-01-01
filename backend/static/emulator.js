@@ -219,8 +219,9 @@ function renderMasthead() {
   const showInlineSearchBar = emu.searchExpanded && (!isLand || !emu.compactHeaderMode);
   return `
     <header class="hdr-row ${collapsed ? 'compact-hdr' : ''}">
-      <div class="brand-box ${dim ? 'dimmed-chrome' : ''}" ${dim ? 'aria-hidden="true"' : ''}>
-        <img class="brand-lockup-img" src="${echoUrl('/assets/p2/p2_brand_lockup.png?v=2')}" alt="Inclusave — News, Safety, Learn" />
+      <div class="brand-box ${dim ? 'dimmed-chrome' : ''}" ${dim ? 'aria-hidden="true"' : ''} style="display:flex;align-items:center;gap:6px;">
+        <img src="${echoUrl('/assets/brand/logo_inclusave_mark.png')}" alt="Inclusave" style="height:28px;width:28px;object-fit:contain;" />
+        <img src="${echoUrl('/assets/brand/wordmark_inclusave_byline.png')}" alt="Inclusave — News, Safety, Learn" style="height:26px;width:auto;max-width:112px;object-fit:contain;" />
       </div>
       ${renderConditionIcons()}
       ${minimized ? `

@@ -86,10 +86,15 @@
 
   async function loadLiveData() {
     try {
-      const [homeRes, alertsRes] = await Promise.all([
+      const [homeRes, alertsRes, cfgRes] = await Promise.all([
         fetch("/v1/wrapper/home").then((r) => r.ok ? r.json() : null).catch(() => null),
         fetch("/v1/alerts/hub").then((r) => r.ok ? r.json() : null).catch(() => null),
+        fetch("/api/config").then((r) => r.ok ? r.json() : null).catch(() => null),
       ]);
+      if (cfgRes && cfgRes.media_cdn) {
+        state.mediaCdnUrl = cfgRes.media_cdn.base_url || "";
+        state.cdnProvider = cfgRes.media_cdn.provider || "cloudflare_r2";
+      }
       if (homeRes) {
         state.stories = homeRes.top_stories || homeRes.lead_stories || [];
       }
@@ -488,6 +493,24 @@
       </div>
       <div class="mc-grid-equal">
         <section class="mc-card">
+          <h3 class="mc-card-title">Cloudflare R2 &amp; External Media CDN</h3>
+          <p style="margin:0;font-size:0.8rem;color:var(--text-secondary)">Centrally manage the video CDN URL for all Inclusave APKs (zero-egress Cloudflare R2). Consumer devices fetch this automatically via <code>/api/config</code>.</p>
+          <label class="mc-field" style="margin-top:8px">Media CDN Base URL (e.g. https://pub-xxxx.r2.dev or https://media.inclusave.org)
+            <input id="mc08-cdn-url" type="text" value="${esc(state.mediaCdnUrl || '')}" placeholder="https://pub-xxxx.r2.dev" />
+          </label>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button type="button" class="mc-btn emerald" onclick="window.mcSaveCdnConfig()">Save &amp; Push CDN to Devices</button>
+            <button type="button" class="mc-btn" onclick="document.getElementById('mc08-cdn-url').value=''; window.mcSaveCdnConfig();">Use Origin Fallback</button>
+          </div>
+          <hr style="border:0;border-top:1px solid var(--border-subtle);margin:12px 0" />
+          <h3 class="mc-card-title">Public Signed Alert Nodes (&lt;node&gt;.missioncontrol.inclusave.org)</h3>
+          <p style="margin:0;font-size:0.78rem;color:var(--text-secondary)">Anti-spoofing public dispatch links protected by HMAC-SHA256, 120s timestamp skew check, and single-use nonces.</p>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+            <input id="mc08-node-id" type="text" value="tt-odpm" placeholder="node id (e.g. tt-odpm, tt-ttms)" style="flex:1;padding:6px 10px;border-radius:8px;background:#0a111f;border:1px solid var(--border-subtle);color:#fff;font-size:0.8rem" />
+            <button type="button" class="mc-btn primary" onclick="window.mcGenerateNodeLink()">Generate Signed Node Link</button>
+          </div>
+          <pre id="mc08-node-out" style="margin-top:8px;padding:8px;border-radius:8px;background:#060a13;border:1px solid var(--border-subtle);color:#67e8f9;font-size:0.7rem;white-space:pre-wrap;display:none"></pre>
+          <hr style="border:0;border-top:1px solid var(--border-subtle);margin:12px 0" />
           <h3 class="mc-card-title">XML Language Packs &amp; Territory Export</h3>
           <p style="margin:0;font-size:0.8rem;color:var(--text-secondary)">Standard Android &lt;resources&gt; XML packs enable any country or Deaf association to localize Inclusave without rebuilding.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -596,22 +619,42 @@
 
   document.getElementById("mc-emergency-btn").addEventListener("click", () => {
     if (state.emergencyOverride) {
-      state.emergencyOverride = false;
-      document.body.classList.remove("emergency-override");
-      document.getElementById("mc-health-pill").innerHTML = '<span class="mc-status-dot"></span> ALL SYSTEMS NOMINAL';
-      logAudit("EMERGENCY_OVERRIDE_CLEARED", "Global Broadcast", "Returned to Calm Mode");
-      toast("Emergency override cleared — Calm Mode restored");
+      fetch("/api/mc/clear-alert", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) })
+        .then((r) => r.json())
+        .then((res) => {
+          state.emergencyOverride = false;
+          document.body.classList.remove("emergency-override");
+          document.getElementById("mc-health-pill").innerHTML = '<span class="mc-status-dot"></span> ALL SYSTEMS NOMINAL';
+          logAudit("EMERGENCY_OVERRIDE_CLEARED", "Global Broadcast", `Cleared ${res.cleared_count ?? 0} alerts · SSE=${res.sse_notified ?? 0}`);
+          toast(`Emergency cleared on all devices (${res.sse_notified ?? 0} live SSE listeners)`);
+        })
+        .catch(() => toast("Failed to reach server to clear alert"));
       return;
     }
     confirmHighImpact(
       "Activate CAP 1.2 Emergency Broadcast Override?",
       "This switches connected Inclusave clients from Calm Mode into High-Contrast Crimson Emergency Broadcast with synchronized haptic alerts and Offline TSL Emergency Vector playback.",
       () => {
-        state.emergencyOverride = true;
-        document.body.classList.add("emergency-override");
-        document.getElementById("mc-health-pill").innerHTML = '<span class="mc-status-dot" style="background:var(--accent-red);box-shadow:0 0 8px var(--accent-red)"></span> CAP 1.2 OVERRIDE ACTIVE';
-        logAudit("EMERGENCY_BROADCAST_ACTIVATED", "CAP 1.2 Global Override", "Active");
-        toast("CAP 1.2 Emergency Broadcast Override active (logged to Audit Trail)");
+        fetch("/api/mc/dispatch-alert", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: "CAP 1.2 Emergency Override — Flash Flood Warning",
+            action_text: "Move to higher ground immediately. Tap for verified TSL emergency guidance.",
+            region: "Trinidad & Tobago (National)",
+            severity_tier: 4,
+            category_icon: "flood",
+          }),
+        })
+          .then((r) => r.json())
+          .then((res) => {
+            state.emergencyOverride = true;
+            document.body.classList.add("emergency-override");
+            document.getElementById("mc-health-pill").innerHTML = '<span class="mc-status-dot" style="background:var(--accent-red);box-shadow:0 0 8px var(--accent-red)"></span> CAP 1.2 OVERRIDE ACTIVE';
+            logAudit("EMERGENCY_BROADCAST_ACTIVATED", res.alert_id || "CAP-LIVE", `Dispatched · SSE=${res.sse_notified ?? 0}`);
+            toast(`LIVE Alert dispatched to devices (${res.sse_notified ?? 0} SSE listeners notified)`);
+          })
+          .catch(() => toast("Dispatch failed — check backend server connection"));
       }
     );
   });
@@ -658,12 +701,68 @@
   window.mcDispatchQuickCap = () => {
     confirmHighImpact(
       "Disseminate Authorized CAP 1.2 Alert?",
-      "Alert will be validated against OASIS CAP 1.2 XML and distributed to targeted parishes with Deaf-Panel Approved TSL video.",
+      "Alert will be persisted to SQLite, validated against OASIS CAP 1.2, and pushed live over SSE to all connected Inclusave devices.",
       () => {
-        logAudit("CAP_1_2_DISSEMINATED", "Flash Flood Watch — Central & South Trinidad", "Dispatched");
-        toast("CAP 1.2 Alert validated & disseminated (logged to Audit Trail)");
+        fetch("/api/mc/dispatch-alert", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: "Flash Flood Watch — Central & South Trinidad",
+            action_text: "Avoid low-lying crossings along Caroni & South Trunk Rd. Verified TSL briefing attached.",
+            region: "Central & South Trinidad",
+            severity_tier: 3,
+            category_icon: "flood",
+          }),
+        })
+          .then((r) => r.json())
+          .then((res) => {
+            logAudit("CAP_1_2_DISSEMINATED", res.alert_id || "Flash Flood Watch", `SSE=${res.sse_notified ?? 0} devices`);
+            toast(`CAP 1.2 Alert pushed live (${res.sse_notified ?? 0} SSE listeners notified)`);
+          })
+          .catch(() => toast("Failed to dispatch CAP 1.2 alert — check server"));
       }
     );
+  };
+  window.mcGenerateNodeLink = () => {
+    const inp = document.getElementById("mc08-node-id");
+    const nodeId = inp ? inp.value.trim() : "tt-odpm";
+    fetch("/api/mc/generate-node-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ node_id: nodeId }),
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        const out = document.getElementById("mc08-node-out");
+        if (out && res.ok) {
+          out.style.display = "block";
+          out.textContent = `Dispatch: ${res.public_dispatch_url}\nClear:    ${res.public_clear_url}\nSecurity: ${res.security}\nSample Sig: ${res.sample_headers["X-Inclusave-Signature"].slice(0, 24)}...`;
+          logAudit("SIGNED_NODE_LINK_ISSUED", res.public_dispatch_url, "HMAC-SHA256 Ready");
+          toast(`Signed public node link generated for ${res.node_id}.missioncontrol.inclusave.org`);
+        }
+      })
+      .catch(() => toast("Failed to generate signed node link"));
+  };
+  window.mcSaveCdnConfig = () => {
+    const inp = document.getElementById("mc08-cdn-url");
+    const url = inp ? inp.value.trim() : "";
+    fetch("/api/mc/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ media_cdn_base_url: url, cdn_provider: "cloudflare_r2" }),
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.ok) {
+          state.mediaCdnUrl = res.config.media_cdn_base_url || "";
+          logAudit("CDN_CONFIG_UPDATED", state.mediaCdnUrl || "Origin Fallback", "Pushed via /api/config");
+          toast(state.mediaCdnUrl ? `Cloudflare R2 CDN active: ${state.mediaCdnUrl}` : "Reverted to Inclusave Origin stream host");
+          render();
+        } else {
+          toast(res.detail || "Invalid CDN URL");
+        }
+      })
+      .catch(() => toast("Failed to save CDN config"));
   };
   window.mcAdvanceRollout = () => {
     confirmHighImpact(

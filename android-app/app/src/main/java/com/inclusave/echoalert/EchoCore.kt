@@ -191,7 +191,7 @@ class EchoPrefs private constructor(context: Context) {
         }
 
     companion object {
-        const val DEFAULT_SERVER = "http://192.168.100.143:8121"
+        val DEFAULT_SERVER: String = BuildConfig.API_BASE_URL
         const val DEFAULT_BOOTSTRAP_BEACON = ""
 
         @Volatile

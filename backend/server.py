@@ -2336,12 +2336,24 @@ class Iteration1Handler(BaseHTTPRequestHandler):
                 return self._send_html(200, ANEESA_PREVIEW_HTML)
             return self._send_html(200, ANEESA_LOCK_HTML)
         if path == "/api/config":
+            mc_cfg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mc_runtime_config.json")
+            mc_cfg = {"media_cdn_base_url": os.environ.get("INCLUSAVE_CDN_BASE_URL", ""), "cdn_provider": "cloudflare_r2", "learn_enabled": False, "campaigns_enabled": False}
+            if os.path.isfile(mc_cfg_path):
+                try:
+                    with open(mc_cfg_path, "r", encoding="utf-8") as fh:
+                        mc_cfg.update(json.load(fh))
+                except Exception:
+                    pass
             return self._send_json(200, {
-                "config_version": "2027.01.01-r1",
+                "config_version": mc_cfg.get("config_version", "2027.01.01-r2"),
                 "feature_flags": {
-                    "learn_enabled": False,
-                    "campaigns_enabled": False,
+                    "learn_enabled": bool(mc_cfg.get("learn_enabled", False)),
+                    "campaigns_enabled": bool(mc_cfg.get("campaigns_enabled", False)),
                     "ambient_cloud_classify_enabled": True,
+                },
+                "media_cdn": {
+                    "provider": mc_cfg.get("cdn_provider", "cloudflare_r2"),
+                    "base_url": str(mc_cfg.get("media_cdn_base_url", "") or "").strip().rstrip("/"),
                 },
                 "ambient_privacy": {
                     "mode": "on_device_first",
@@ -3188,6 +3200,155 @@ class Iteration1Handler(BaseHTTPRequestHandler):
             body, raw_bytes = self._read_json()
         except ValueError as exc:
             return self._send_err(400, "ERR_BAD_JSON", str(exc))
+
+        # Anti-Spoofing Public Signed Node Dispatch: https://<node>.missioncontrol.inclusave.org/api/public/node/<node>/dispatch
+        m_pub_node = re.fullmatch(r"/api/public/node/([a-z0-9-]{2,32})/(dispatch|clear)", path)
+        if m_pub_node:
+            node_id = m_pub_node.group(1)
+            action_kind = m_pub_node.group(2)
+            if not RATE.allow(("pub_node", self.client_address[0], node_id), 30, 300):
+                return self._send_err(429, "ERR_RATE_LIMITED", "Too many signed node requests")
+            ts_hdr = (self.headers.get("X-Inclusave-Timestamp") or "").strip()
+            nonce_hdr = (self.headers.get("X-Inclusave-Nonce") or "").strip()
+            sig_hdr = (self.headers.get("X-Inclusave-Signature") or "").strip().lower()
+            try:
+                req_ts = int(ts_hdr)
+            except ValueError:
+                return self._send_err(401, "ERR_INVALID_TIMESTAMP", "Missing or invalid X-Inclusave-Timestamp")
+            now_epoch = int(time.time())
+            if abs(now_epoch - req_ts) > 120:
+                return self._send_err(401, "ERR_TIMESTAMP_EXPIRED", "Signed node request expired (>120s skew)")
+            if not nonce_hdr or len(nonce_hdr) < 8:
+                return self._send_err(401, "ERR_MISSING_NONCE", "Missing X-Inclusave-Nonce")
+            if not hasattr(self.server, "_used_node_nonces"):
+                self.server._used_node_nonces = {}
+            # Evict expired nonces (>180s) & reject replay attacks
+            self.server._used_node_nonces = {k: v for k, v in self.server._used_node_nonces.items() if now_epoch - v <= 180}
+            if nonce_hdr in self.server._used_node_nonces:
+                return self._send_err(409, "ERR_REPLAY_DETECTED", "Single-use nonce already consumed")
+            node_secret = os.environ.get(f"INCLUSAVE_NODE_SECRET_{node_id.upper().replace('-', '_')}", SECRETS["SIMULATED"])
+            canonical = f"{node_id}|{req_ts}|{nonce_hdr}|".encode("utf-8") + raw_bytes
+            expected_sig = hmac.new(node_secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
+            if not sig_hdr or not hmac.compare_digest(sig_hdr, expected_sig):
+                return self._send_err(403, "ERR_INVALID_SIGNATURE", "Anti-spoofing HMAC-SHA256 verification failed")
+            self.server._used_node_nonces[nonce_hdr] = now_epoch
+            node_fqdn = f"{node_id}.missioncontrol.inclusave.org"
+            if action_kind == "clear":
+                with DB_LOCK, db(self.server.db_path) as conn:
+                    rows = conn.execute("SELECT alert_id, revision_seq FROM alerts WHERE mode='SIMULATED' AND lifecycle_state='ACTIVE'").fetchall()
+                    cleared = [r["alert_id"] for r in rows]
+                    for r in rows:
+                        conn.execute("UPDATE alerts SET lifecycle_state='CANCELED', revision_seq=? WHERE alert_id=?", (int(r["revision_seq"]) + 1, r["alert_id"]))
+                    append_audit(conn, "BC-2", "SIMULATED", node_fqdn, "PUBLIC_NODE", "ALERT_CANCELED", "all_active", {"cleared": cleared})
+                    conn.commit()
+                    conn.close()
+                pushed = SSE_EVENT_BUS.publish("SIMULATED", "alert_cancelled", {"cleared_ids": cleared, "node": node_fqdn})
+                return self._send_json(200, {"ok": True, "node": node_fqdn, "cleared_count": len(cleared), "sse_notified": pushed})
+            title = str(body.get("title") or f"Verified Alert via {node_fqdn}").strip()[:160]
+            action_text = str(body.get("action_text") or "Follow official TSL guidance immediately.").strip()[:300]
+            region = str(body.get("region") or "Trinidad & Tobago").strip()[:80]
+            tier = max(1, min(4, int(body.get("severity_tier", 3))))
+            aid = f"node-{node_id}-{uuid.uuid4().hex[:8]}"
+            with DB_LOCK, db(self.server.db_path) as conn:
+                seq = conn.execute("SELECT COALESCE(MAX(publish_seq),0)+1 AS s FROM alerts").fetchone()["s"]
+                conn.execute(
+                    """INSERT INTO alerts (
+                           alert_id, mode, publish_seq, revision_seq, lifecycle_state, severity_tier, verified,
+                           trust_tier, issuer_label, title, action_text, region, issued_at_utc, expires_at_utc,
+                           category_icon, linked_story_id
+                       ) VALUES (?,?,?,1,'ACTIVE',?,1,'TIER_1_SIGNED_NODE',?,?,?,?,?,?,?,?)""",
+                    (aid, "SIMULATED", seq, tier, node_fqdn, title, action_text, region, utc_now(), utc_now(14400), str(body.get("category_icon") or "flood")[:32], None),
+                )
+                append_audit(conn, "BC-2", "SIMULATED", node_fqdn, "PUBLIC_NODE", "ALERT_PUBLISHED", aid, {"title": title, "tier": tier})
+                conn.commit()
+                conn.close()
+            pushed = SSE_EVENT_BUS.publish("SIMULATED", "alert_published", {"alert_id": aid, "title": title, "severity_tier": tier, "region": region, "node": node_fqdn})
+            return self._send_json(201, {"ok": True, "node": node_fqdn, "alert_id": aid, "sse_notified": pushed})
+
+        if path == "/api/mc/generate-node-link":
+            raw_node = re.sub(r"[^a-z0-9-]", "", str(body.get("node_id") or "tt-odpm").lower())[:32] or "tt-odpm"
+            fqdn = f"{raw_node}.missioncontrol.inclusave.org"
+            sample_body = json.dumps({"title": "CAP 1.2 Flash Flood Warning", "action_text": "Move to higher ground and watch live TSL briefing.", "region": "Central Trinidad", "severity_tier": 4})
+            now_ts = int(time.time())
+            nonce = uuid.uuid4().hex
+            node_secret = os.environ.get(f"INCLUSAVE_NODE_SECRET_{raw_node.upper().replace('-', '_')}", SECRETS["SIMULATED"])
+            sig = hmac.new(node_secret.encode("utf-8"), f"{raw_node}|{now_ts}|{nonce}|".encode("utf-8") + sample_body.encode("utf-8"), hashlib.sha256).hexdigest()
+            return self._send_json(200, {
+                "ok": True,
+                "node_id": raw_node,
+                "public_dispatch_url": f"https://{fqdn}/api/public/node/{raw_node}/dispatch",
+                "public_clear_url": f"https://{fqdn}/api/public/node/{raw_node}/clear",
+                "security": "HMAC-SHA256 + 120s Timestamp Window + Single-Use Nonce (Anti-Spoofing / Anti-Replay)",
+                "sample_headers": {
+                    "X-Inclusave-Node": raw_node,
+                    "X-Inclusave-Timestamp": str(now_ts),
+                    "X-Inclusave-Nonce": nonce,
+                    "X-Inclusave-Signature": sig,
+                },
+            })
+
+        if path == "/api/mc/config":
+            mc_cfg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mc_runtime_config.json")
+            cur = {"media_cdn_base_url": "", "cdn_provider": "cloudflare_r2", "learn_enabled": False, "campaigns_enabled": False}
+            if os.path.isfile(mc_cfg_path):
+                try:
+                    with open(mc_cfg_path, "r", encoding="utf-8") as fh:
+                        cur.update(json.load(fh))
+                except Exception:
+                    pass
+            if "media_cdn_base_url" in body:
+                url_val = str(body.get("media_cdn_base_url") or "").strip().rstrip("/")
+                if url_val and not (url_val.startswith("https://") or url_val.startswith("http://")):
+                    return self._send_err(400, "ERR_INVALID_CDN_URL", "CDN URL must start with https:// or http://")
+                cur["media_cdn_base_url"] = url_val
+            if "cdn_provider" in body:
+                cur["cdn_provider"] = str(body.get("cdn_provider") or "cloudflare_r2").strip()[:40]
+            if "learn_enabled" in body:
+                cur["learn_enabled"] = bool(body["learn_enabled"])
+            if "campaigns_enabled" in body:
+                cur["campaigns_enabled"] = bool(body["campaigns_enabled"])
+            cur["config_version"] = "mc-" + uuid.uuid4().hex[:8]
+            with open(mc_cfg_path, "w", encoding="utf-8") as fh:
+                json.dump(cur, fh, indent=2)
+            SSE_EVENT_BUS.publish("SIMULATED", "config_updated", {"config_version": cur["config_version"], "media_cdn_base_url": cur["media_cdn_base_url"]})
+            return self._send_json(200, {"ok": True, "config": cur})
+
+        if path == "/api/mc/dispatch-alert":
+            title = str(body.get("title") or "Flash Flood Watch — Central & South Trinidad").strip()[:160]
+            action_text = str(body.get("action_text") or "Move to higher ground and follow verified TSL guidance.").strip()[:300]
+            region = str(body.get("region") or "Central & South Trinidad").strip()[:80]
+            tier = max(1, min(4, int(body.get("severity_tier", 3))))
+            cat_icon = str(body.get("category_icon") or "flood").strip()[:32]
+            aid = "mc-" + uuid.uuid4().hex[:10]
+            with DB_LOCK, db(self.server.db_path) as conn:
+                seq = conn.execute("SELECT COALESCE(MAX(publish_seq),0)+1 AS s FROM alerts").fetchone()["s"]
+                conn.execute(
+                    """INSERT INTO alerts (
+                           alert_id, mode, publish_seq, revision_seq, lifecycle_state, severity_tier, verified,
+                           trust_tier, issuer_label, title, action_text, region, issued_at_utc, expires_at_utc,
+                           category_icon, linked_story_id
+                       ) VALUES (?,?,?,1,'ACTIVE',?,1,'TIER_2_CURATED',?,?,?,?,?,?,?,?)""",
+                    (aid, "SIMULATED", seq, tier, "Inclusave Mission Control", title, action_text, region, utc_now(), utc_now(14400), cat_icon, None),
+                )
+                append_audit(conn, "BC-2", "SIMULATED", "mission_control", "SUPERVISOR", "ALERT_PUBLISHED", aid, {"title": title, "tier": tier, "region": region})
+                conn.commit()
+                conn.close()
+            pushed = SSE_EVENT_BUS.publish("SIMULATED", "alert_published", {"alert_id": aid, "title": title, "severity_tier": tier, "region": region})
+            return self._send_json(201, {"ok": True, "alert_id": aid, "severity_tier": tier, "region": region, "sse_notified": pushed})
+
+        if path == "/api/mc/clear-alert":
+            with DB_LOCK, db(self.server.db_path) as conn:
+                rows = conn.execute("SELECT alert_id, revision_seq FROM alerts WHERE mode='SIMULATED' AND lifecycle_state='ACTIVE'").fetchall()
+                cleared = []
+                for r in rows:
+                    nrev = int(r["revision_seq"]) + 1
+                    conn.execute("UPDATE alerts SET lifecycle_state='CANCELED', revision_seq=? WHERE alert_id=?", (nrev, r["alert_id"]))
+                    cleared.append(r["alert_id"])
+                append_audit(conn, "BC-2", "SIMULATED", "mission_control", "SUPERVISOR", "ALERT_CANCELED", "all_active", {"cleared": cleared})
+                conn.commit()
+                conn.close()
+            pushed = SSE_EVENT_BUS.publish("SIMULATED", "alert_cancelled", {"cleared_ids": cleared})
+            return self._send_json(200, {"ok": True, "cleared_count": len(cleared), "sse_notified": pushed})
 
         if path == "/api/ambient/classify":
             if not RATE.allow(("ambient_classify", self.client_address[0]), 20, 300):

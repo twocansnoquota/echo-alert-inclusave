@@ -7,7 +7,10 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -237,8 +240,16 @@ fun EchoSosScreen(
     ) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Ask for help", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                EchoGhostButton("Back", onBack)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.logo_inclusave_mark),
+                        contentDescription = "Inclusave",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Text("Ask for help", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                EchoGhostButton("←", onBack)
             }
         }
         item {
@@ -333,8 +344,26 @@ fun EchoSettingsScreen(
     ) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Settings", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.logo_inclusave_mark),
+                        contentDescription = "Inclusave",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Text("Settings", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                }
                 EchoGhostButton("Done", onDone)
+            }
+        }
+        item {
+            EchoSection("Video clarity & framing", "Prevent video stretching during split-slider resize or screen rotation.") {
+                EchoToggleRow(
+                    title = "Lock video aspect ratio (No stretch)",
+                    detail = "Preserves native HD video proportions when resizing panes or rotating. Turn off to roll back to full-frame fill.",
+                    checked = InclusaveConfig.lockVideoAspectRatio,
+                    onChange = { InclusaveConfig.setLockVideoAspectRatio(context, it) }
+                )
             }
         }
         item {
@@ -471,33 +500,20 @@ fun EchoSettingsScreen(
             OpenSourceAiAndTelemetryCard(ctx = androidx.compose.ui.platform.LocalContext.current)
         }
         item {
-            EchoSection("Connection", "Where the app gets its news, alerts, and Central Command updates.") {
-                OutlinedTextField(
-                    value = serverUrl,
-                    onValueChange = onServerUrl,
-                    label = { Text("Server address") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = bootstrapBeaconUrl,
-                    onValueChange = onBootstrapBeaconUrl,
-                    label = { Text("Central Command beacon URL (optional failover JSON)") },
-                    placeholder = { Text("https://.../echo-alert-config.json") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EchoGhostButton("Public", { onServerUrl("https://tunnel.cheknapp.com/echo-alert") }, Modifier.weight(1f))
-                    EchoGhostButton("Wi-Fi", { onServerUrl("http://192.168.100.143:8121") }, Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EchoGhostButton("USB", { onServerUrl("http://127.0.0.1:8121") }, Modifier.weight(1f))
-                    EchoGhostButton("Emulator", { onServerUrl("http://10.0.2.2:8121") }, Modifier.weight(1f))
-                }
+            EchoSection("Cloud & Media CDN", "Managed centrally by Inclusave Mission Control.") {
                 val curVer = remember { AppUpdater.currentVersionCode(context) }
+                val cdnActive = InclusaveConfig.mediaCdnBaseUrl.isNotBlank()
+                EchoNotice(
+                    title = if (cdnActive) "Cloudflare R2 Edge CDN Active" else "Primary Inclusave Origin Active",
+                    text = if (cdnActive) {
+                        "Streaming dual-feed TSL videos via Mission Control CDN (${InclusaveConfig.cdnProvider.uppercase()}) with 150 MB on-device cache."
+                    } else {
+                        "Connected to Inclusave core servers with 150 MB on-device media cache. External CDN can be switched centrally in Mission Control."
+                    },
+                    tone = "good"
+                )
                 Text(
-                    "Active stream host: ${effectiveStreamBaseUrl.ifBlank { serverUrl }} · Poll: ${remoteConfig.pollIntervalSec}s · App vCode $curVer",
+                    "Config: ${InclusaveConfig.configVersion} · Poll: ${remoteConfig.pollIntervalSec}s · App vCode $curVer",
                     color = InclusaveTokens.TextMuted,
                     fontSize = 11.sp
                 )
@@ -505,9 +521,9 @@ fun EchoSettingsScreen(
                     Text(updateStatusText, color = Color(0xFFFDE047), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 if (onInstallUpdate != null && remoteConfig.latestVersionCode > curVer && remoteConfig.apkUrl.isNotBlank()) {
-                    EchoButton("Install Central Command Update (v${remoteConfig.latestVersionCode})", onInstallUpdate)
+                    EchoButton("Install Mission Control Update (v${remoteConfig.latestVersionCode})", onInstallUpdate)
                 }
-                EchoButton(if (simulateOffline) "Offline. Using saved items" else "Update now", onSync)
+                EchoButton(if (simulateOffline) "Offline. Using saved items" else "Sync Now", onSync)
             }
         }
         item {

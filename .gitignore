@@ -35,3 +35,7 @@ backend/*.db-shm
 .vscode/
 .DS_Store
 Thumbs.db
+
+.env.local
+backend/mc_runtime_config.json
+START_INCLUSAVE_SERVER.bat

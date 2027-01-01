@@ -2447,6 +2447,66 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // Global Persistent Emergency Banner & Zero-Scroll Emergency Particulars Modal
+                var emergencyModalOpen by remember { mutableStateOf(false) }
+                var lastAutoEmergencyId by remember { mutableStateOf<String?>(null) }
+                val isOnAlertsScreen = (currentRoute == "AlertsHub") || (currentRoute == "Main" && selectedTab == "Alerts")
+
+                // Automatically drop down the Emergency Particulars Modal when a NEW verified emergency arrives
+                LaunchedEffect(hasVerifiedEmergency, notice?.id, isAlertLocallyMinimized, isOnAlertsScreen) {
+                    val nid = notice?.id
+                    if (hasVerifiedEmergency && nid != null && !isAlertLocallyMinimized && nid != lastAutoEmergencyId) {
+                        lastAutoEmergencyId = nid
+                        if (!isOnAlertsScreen) {
+                            emergencyModalOpen = true
+                        }
+                    } else if (!hasVerifiedEmergency) {
+                        emergencyModalOpen = false
+                        lastAutoEmergencyId = null
+                    }
+                }
+
+                if (notice != null) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().zIndex(90f),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        GlobalFloatingEmergencyBanner(
+                            notice = notice!!,
+                            visible = hasVerifiedEmergency && !isAlertLocallyMinimized && !isOnAlertsScreen && !emergencyModalOpen,
+                            onOpenEmergencyModal = { emergencyModalOpen = true },
+                            onNavigateToAlertsHub = {
+                                emergencyModalOpen = false
+                                selectedTab = "Alerts"
+                                currentRoute = "Main"
+                            }
+                        )
+                    }
+                }
+
+                if (emergencyModalOpen && hasVerifiedEmergency && notice != null && !isAlertLocallyMinimized) {
+                    EmergencyParticularsModal(
+                        notice = notice!!,
+                        serverUrl = effectiveStreamBaseUrl,
+                        tslUnavailable = simulateTslUnavailable,
+                        onDismissToBanner = { emergencyModalOpen = false },
+                        onClearAlertProcedure = {
+                            emergencyModalOpen = false
+                            ackStep1Checked = false
+                            showAckStep1Dialog = true
+                        },
+                        onOpenAlertsHub = {
+                            emergencyModalOpen = false
+                            selectedTab = "Alerts"
+                            currentRoute = "Main"
+                        },
+                        onOpenSos = {
+                            emergencyModalOpen = false
+                            currentRoute = "SOS"
+                        }
+                    )
+                }
+
                 // Step 1 of 2: Deliberate Acknowledge & Local Minimize Confirmation
                 if (showAckStep1Dialog) {
                     AlertDialog(

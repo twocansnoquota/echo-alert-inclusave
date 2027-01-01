@@ -3,6 +3,7 @@ package com.inclusave.echoalert
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.graphics.Matrix
 import android.net.Uri
 import android.view.TextureView
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -28,6 +29,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,10 +37,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -59,6 +64,7 @@ import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -147,6 +153,7 @@ fun DualFeedStoryReader(
     var attachedVideoSec by remember(story.id) { mutableStateOf<Int?>(null) }
     var emojiDrawerOpen by remember(story.id) { mutableStateOf(false) }
     var playingCommentId by remember(story.id) { mutableStateOf<String?>(null) }
+    var commentsOverlayOpen by remember(story.id) { mutableStateOf(false) }
     var comments by remember(story.id) {
         mutableStateOf(
             listOf(
@@ -575,6 +582,9 @@ fun DualFeedStoryReader(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            YtIconAction("💬", commentsOverlayOpen) {
+                                commentsOverlayOpen = !commentsOverlayOpen
+                            }
                             YtIconAction("CC", captionsVisible) {
                                 captionsVisible = !captionsVisible
                                 onCaptionsPrefChange(captionsVisible)
@@ -625,6 +635,11 @@ fun DualFeedStoryReader(
                             YtMenuRow("Captions", if (captionsVisible) "${captionTrack.uppercase()} · ${captionSize.uppercase()} ›" else "Off ›") { settingsSubMenu = "captions" }
                             YtMenuDivider()
                             YtMenuRow("TSL sync offset", "${syncOffsetMs}ms ›") { settingsSubMenu = "sync" }
+                            YtMenuDivider()
+                            val ctxForAspect = LocalContext.current
+                            YtMenuRow("Aspect lock (HD)", if (InclusaveConfig.lockVideoAspectRatio) "Locked (No Stretch)" else "Fill / Stretch") {
+                                InclusaveConfig.setLockVideoAspectRatio(ctxForAspect, !InclusaveConfig.lockVideoAspectRatio)
+                            }
                             YtMenuDivider()
                             YtMenuRow("Clarity (Upres)", if (clarityEnhanced) "HD+ On" else "Standard") {
                                 clarityEnhanced = !clarityEnhanced
@@ -699,6 +714,126 @@ fun DualFeedStoryReader(
                     }
                 }
             }
+
+            // Universal DHH Comments Overlay Drawer — accessible in ALL playback formats (Portrait, Landscape & Cinema)
+            if (commentsOverlayOpen) {
+                val drawerWFrac = if (isCinema || !isPortrait) 0.44f else 0.94f
+                Column(
+                    modifier = Modifier
+                        .align(if (isCinema || !isPortrait) Alignment.CenterEnd else Alignment.BottomCenter)
+                        .padding(8.dp)
+                        .fillMaxWidth(drawerWFrac)
+                        .heightIn(min = 210.dp, max = if (isCinema || !isPortrait) 320.dp else 280.dp)
+                        .zIndex(32f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xF50B101B))
+                        .border(1.dp, InclusaveDesignTokens.AccentCyan, RoundedCornerShape(14.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("💬 DHH Community Comments (${comments.size})", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(
+                            "✕",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { commentsOverlayOpen = false }.padding(4.dp)
+                        )
+                    }
+                    // Quick Emoji Reaction Strip
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("🤟", "👏", "❤️", "🙌", "🔥", "👀").forEach { em ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF141B2D))
+                                    .border(0.7.dp, Color(0x3394A3B8), RoundedCornerShape(8.dp))
+                                    .clickable { draftComment = "$draftComment$em" }
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) { Text(em, fontSize = 13.sp) }
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        comments.forEach { c ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(Color(0xFF111827))
+                                    .padding(7.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(c.author, color = InclusaveDesignTokens.AccentCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    if (c.isSignedReply) {
+                                        Text("🤟 TSL Video", color = Color(0xFFA78BFA), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    if (c.timestampSec != null) {
+                                        Text(
+                                            "@ ${c.timestampSec}s",
+                                            color = Color(0xFF5EEAD4),
+                                            fontSize = 10.sp,
+                                            modifier = Modifier.clickable { seekBothTo(c.timestampSec * 1000L) }
+                                        )
+                                    }
+                                }
+                                Text(c.text, color = Color(0xFFE2E8F0), fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = draftComment,
+                            onValueChange = { draftComment = it },
+                            placeholder = { Text("Add signed or text reply...", color = Color(0xFF64748B), fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = InclusaveDesignTokens.AccentCyan,
+                                unfocusedBorderColor = Color(0xFF2A2A2A)
+                            )
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(InclusaveDesignTokens.AccentCyan)
+                                .clickable {
+                                    val txt = draftComment.trim()
+                                    if (txt.isNotEmpty()) {
+                                        comments = listOf(
+                                            LocalDualComment(
+                                                id = "c-${System.currentTimeMillis()}",
+                                                author = "You",
+                                                text = txt,
+                                                timestampSec = (effectivePosMs / 1000L).toInt(),
+                                                isSignedReply = false
+                                            )
+                                        ) + comments
+                                        draftComment = ""
+                                    }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 10.dp)
+                        ) { Text("Post", color = Color(0xFF04101B), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold) }
+                    }
+                }
+            }
         }
     }
 
@@ -724,7 +859,7 @@ fun DualFeedStoryReader(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Top Action Row
+        // Clean Top Action Row: Arrow-Only Back + Consistent Official Inclusave Brand Mark (Study & Save relics removed)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -732,23 +867,17 @@ fun DualFeedStoryReader(
         ) {
             OutlinedButton(
                 onClick = onBack,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFF10233A), contentColor = Color.White),
                 border = BorderStroke(1.dp, Color(0x5C93C5FD))
-            ) { Text("← Back", color = Color.White, fontWeight = FontWeight.Bold) }
+            ) { Text("←", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold) }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onOpenStudy,
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFF3B0764), contentColor = Color.White),
-                    border = BorderStroke(1.dp, Color(0xFFA78BFA))
-                ) { Text("🎓 Study", color = Color.White, fontWeight = FontWeight.Bold) }
-
-                OutlinedButton(
-                    onClick = onToggleSave,
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFF0C4A6E), contentColor = Color.White),
-                    border = BorderStroke(1.dp, Color(0x8038BDF8))
-                ) { Text(if (isSaved) "Saved ✓" else "Save", color = Color.White, fontWeight = FontWeight.Bold) }
-            }
+            Image(
+                painter = painterResource(id = R.drawable.logo_inclusave_mark),
+                contentDescription = "Inclusave",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(28.dp)
+            )
         }
 
         if (!cinemaMode) {
@@ -1283,10 +1412,23 @@ private fun DualFeedSplitStage(
                     contentAlignment = Alignment.Center
                 ) {
                     Box(Modifier.fillMaxWidth().height(4.dp).background(Brush.horizontalGradient(listOf(Color(0xFFA78BFA), Color(0xFF38BDF8)))))
+                    val knobAlphaV = if (!subjectPaused || !signerPaused) 0.42f else 0.92f
                     Box(
-                        modifier = Modifier.size(30.dp).clip(CircleShape).background(Color(0xFF0F172A)).border(2.dp, Color(0xFFC4B5FD), CircleShape),
+                        modifier = Modifier
+                            .size(30.dp)
+                            .alpha(knobAlphaV)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0F172A))
+                            .border(1.8.dp, Color(0xFFC4B5FD), CircleShape),
                         contentAlignment = Alignment.Center
-                    ) { Text("↕", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold) }
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.logo_inclusave_mark),
+                            contentDescription = "Drag Split Slider",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
                 secondComposable(Modifier.fillMaxWidth().weight((1f - firstPct).coerceIn(0.15f, 0.85f)))
             }
@@ -1316,10 +1458,23 @@ private fun DualFeedSplitStage(
                     contentAlignment = Alignment.Center
                 ) {
                     Box(Modifier.fillMaxHeight().width(4.dp).background(Brush.verticalGradient(listOf(Color(0xFFA78BFA), Color(0xFF38BDF8)))))
+                    val knobAlphaH = if (!subjectPaused || !signerPaused) 0.42f else 0.92f
                     Box(
-                        modifier = Modifier.size(30.dp).clip(CircleShape).background(Color(0xFF0F172A)).border(2.dp, Color(0xFFC4B5FD), CircleShape),
+                        modifier = Modifier
+                            .size(30.dp)
+                            .alpha(knobAlphaH)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0F172A))
+                            .border(1.8.dp, Color(0xFFC4B5FD), CircleShape),
                         contentAlignment = Alignment.Center
-                    ) { Text("↔", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold) }
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.logo_inclusave_mark),
+                            contentDescription = "Drag Split Slider",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
                 secondComposable(Modifier.fillMaxHeight().weight((1f - firstPct).coerceIn(0.15f, 0.85f)))
             }
@@ -1607,13 +1762,30 @@ fun UniversalDualVideoBox(
         signerSyncNonce++
     }
 
-    // Keep Signer locked in sync with Subject whenever BOTH are playing
+    // Keep Signer locked in sync smoothly (micro-rate nudge for 180..700ms; hard-seek ONLY > 850ms with 2s cooldown)
+    var signerDriftNudge by remember(story.id) { mutableStateOf(1.0f) }
+    var lastHardSeekMs by remember(story.id) { mutableStateOf(0L) }
     LaunchedEffect(subjectPosMs, subjectLocalPaused, signerLocalPaused) {
         if (!subjectLocalPaused && !signerLocalPaused) {
-            if (kotlin.math.abs(signerPosMs - subjectPosMs) > 120L) {
-                signerSeekMs = subjectPosMs
-                signerSyncNonce++
+            val drift = subjectPosMs - signerPosMs
+            val absDrift = kotlin.math.abs(drift)
+            val now = System.currentTimeMillis()
+            when {
+                absDrift > 850L && (now - lastHardSeekMs) > 2000L -> {
+                    lastHardSeekMs = now
+                    signerDriftNudge = 1.0f
+                    signerSeekMs = subjectPosMs
+                    signerSyncNonce++
+                }
+                absDrift in 180L..850L -> {
+                    signerDriftNudge = if (drift > 0L) 1.04f else 0.96f
+                }
+                else -> {
+                    signerDriftNudge = 1.0f
+                }
             }
+        } else {
+            signerDriftNudge = 1.0f
         }
     }
 
@@ -1703,7 +1875,7 @@ fun UniversalDualVideoBox(
                     serverUrl = serverUrl,
                     muteAudio = true,
                     isPaused = signerLocalPaused,
-                    playbackSpeed = playbackSpeed,
+                    playbackSpeed = (playbackSpeed * signerDriftNudge).coerceIn(0.50f, 2.00f),
                     syncTargetMs = signerSeekMs,
                     syncNonce = signerSyncNonce,
                     onPositionMs = { signerPosMs = it },
@@ -1770,10 +1942,23 @@ fun UniversalDualVideoBox(
                 contentAlignment = Alignment.Center
             ) {
                 Box(Modifier.fillMaxWidth().height(3.dp).background(Brush.horizontalGradient(listOf(Color(0xFFA78BFA), Color(0xFF38BDF8)))))
+                val uKnobAlphaV = if (!subjectLocalPaused || !signerLocalPaused) 0.40f else 0.92f
                 Box(
-                    modifier = Modifier.size(24.dp).clip(CircleShape).background(Color(0xFF0F172A)).border(1.5.dp, Color(0xFFC4B5FD), CircleShape),
+                    modifier = Modifier
+                        .size(26.dp)
+                        .alpha(uKnobAlphaV)
+                        .clip(CircleShape)
+                        .background(Color(0xFF0F172A))
+                        .border(1.5.dp, Color(0xFFC4B5FD), CircleShape),
                     contentAlignment = Alignment.Center
-                ) { Text("↕", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_inclusave_mark),
+                        contentDescription = "Drag Split Slider",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
             secondComposable(Modifier.fillMaxWidth().weight((1f - firstPct).coerceIn(0.15f, 0.85f)))
         }
@@ -1797,15 +1982,76 @@ fun UniversalDualVideoBox(
                 contentAlignment = Alignment.Center
             ) {
                 Box(Modifier.fillMaxHeight().width(3.dp).background(Brush.verticalGradient(listOf(Color(0xFFA78BFA), Color(0xFF38BDF8)))))
+                val uKnobAlphaH = if (!subjectLocalPaused || !signerLocalPaused) 0.40f else 0.92f
                 Box(
-                    modifier = Modifier.size(24.dp).clip(CircleShape).background(Color(0xFF0F172A)).border(1.5.dp, Color(0xFFC4B5FD), CircleShape),
+                    modifier = Modifier
+                        .size(26.dp)
+                        .alpha(uKnobAlphaH)
+                        .clip(CircleShape)
+                        .background(Color(0xFF0F172A))
+                        .border(1.5.dp, Color(0xFFC4B5FD), CircleShape),
                     contentAlignment = Alignment.Center
-                ) { Text("↔", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_inclusave_mark),
+                        contentDescription = "Drag Split Slider",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
             }
             secondComposable(Modifier.fillMaxHeight().weight((1f - firstPct).coerceIn(0.15f, 0.85f)))
         }
     }
     }
+}
+
+/**
+ * Desaturated, low-opacity full-frame Inclusave logo placeholder shown whenever a video frame
+ * is loading, buffering, or temporarily unavailable (replaces the AI waterfall placeholder).
+ */
+@Composable
+fun InclusaveVideoWatermarkPlaceholder(modifier: Modifier = Modifier) {
+    val desatFilter = remember {
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+    }
+    Box(
+        modifier = modifier.background(Color(0xFF060913)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.logo_inclusave_mark),
+            contentDescription = "Inclusave video loading",
+            contentScale = ContentScale.Fit,
+            colorFilter = desatFilter,
+            modifier = Modifier
+                .fillMaxSize(0.68f)
+                .alpha(0.18f)
+        )
+    }
+}
+
+private fun applyAspectLockMatrix(tv: TextureView, videoW: Int, videoH: Int, lockAspect: Boolean) {
+    val viewW = tv.width.toFloat()
+    val viewH = tv.height.toFloat()
+    if (!lockAspect || videoW <= 0 || videoH <= 0 || viewW <= 0f || viewH <= 0f) {
+        tv.setTransform(null)
+        return
+    }
+    val videoAspect = videoW.toFloat() / videoH.toFloat()
+    val viewAspect = viewW / viewH
+    var scaleX = 1f
+    var scaleY = 1f
+    if (videoAspect > viewAspect) {
+        // Video is wider than pane -> lock width, letterbox height cleanly (zero stretch, zero crop)
+        scaleY = viewAspect / videoAspect
+    } else {
+        // Video is taller than pane -> lock height, pillarbox width cleanly (zero stretch, zero crop)
+        scaleX = videoAspect / viewAspect
+    }
+    val matrix = android.graphics.Matrix()
+    matrix.setScale(scaleX, scaleY, viewW / 2f, viewH / 2f)
+    tv.setTransform(matrix)
 }
 
 @Composable
@@ -1822,13 +2068,21 @@ private fun DualFeedTextureVideo(
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
-    val cleanBase = serverUrl.trimEnd('/')
-    val fullUrl = if (streamUrl.startsWith("http")) streamUrl else "$cleanBase$streamUrl"
+    val fullUrl = remember(streamUrl, serverUrl, InclusaveConfig.mediaCdnBaseUrl) {
+        InclusaveVideoCache.resolveStreamUrl(streamUrl, serverUrl)
+    }
+    val lockAspect = InclusaveConfig.lockVideoAspectRatio
+    var videoW by remember(fullUrl) { mutableStateOf(0) }
+    var videoH by remember(fullUrl) { mutableStateOf(0) }
+    var hasFirstFrame by remember(fullUrl) { mutableStateOf(false) }
+    var textureViewRef by remember { mutableStateOf<TextureView?>(null) }
+
     val player = remember(fullUrl) {
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15_000, 30_000, 800, 1_600)
+            .setBufferDurationsMs(15_000, 30_000, 600, 1_200)
             .build()
         ExoPlayer.Builder(ctx)
+            .setMediaSourceFactory(InclusaveVideoCache.mediaSourceFactory(ctx))
             .setLoadControl(loadControl)
             .build()
             .apply {
@@ -1840,11 +2094,36 @@ private fun DualFeedTextureVideo(
                 playWhenReady = !isPaused
             }
     }
-    DisposableEffect(player) { onDispose { player.release() } }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    videoW = videoSize.width
+                    videoH = videoSize.height
+                    textureViewRef?.let { tv ->
+                        tv.post { applyAspectLockMatrix(tv, videoW, videoH, InclusaveConfig.lockVideoAspectRatio) }
+                    }
+                }
+            }
+            override fun onRenderedFirstFrame() {
+                hasFirstFrame = true
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
+    }
     LaunchedEffect(player, muteAudio) { player.volume = if (muteAudio) 0f else 1f }
     LaunchedEffect(player, isPaused) { player.playWhenReady = !isPaused }
     LaunchedEffect(player, playbackSpeed) {
         player.playbackParameters = PlaybackParameters(playbackSpeed.coerceIn(0.50f, 2.00f))
+    }
+    LaunchedEffect(lockAspect, videoW, videoH, textureViewRef) {
+        textureViewRef?.let { tv ->
+            tv.post { applyAspectLockMatrix(tv, videoW, videoH, lockAspect) }
+        }
     }
     LaunchedEffect(player, syncTargetMs, syncNonce) {
         val target = syncTargetMs ?: return@LaunchedEffect
@@ -1861,22 +2140,33 @@ private fun DualFeedTextureVideo(
             delay(100L)
         }
     }
-    AndroidView(
-        factory = { c ->
-            TextureView(c).apply {
-                player.setVideoTextureView(this)
-                tag = player
-            }
-        },
-        update = { tv ->
-            // Only re-attach if the ExoPlayer instance actually changed (never detach/reattach during slider resize!)
-            if (tv.tag !== player) {
-                player.setVideoTextureView(tv)
-                tv.tag = player
-            }
-        },
-        modifier = modifier
-    )
+    Box(modifier = modifier.background(Color(0xFF060913))) {
+        if (!hasFirstFrame) {
+            InclusaveVideoWatermarkPlaceholder(Modifier.fillMaxSize())
+        }
+        AndroidView(
+            factory = { c ->
+                TextureView(c).apply {
+                    isOpaque = false
+                    player.setVideoTextureView(this)
+                    tag = player
+                    addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                        applyAspectLockMatrix(v as TextureView, videoW, videoH, InclusaveConfig.lockVideoAspectRatio)
+                    }
+                    textureViewRef = this
+                }
+            },
+            update = { tv ->
+                textureViewRef = tv
+                if (tv.tag !== player) {
+                    player.setVideoTextureView(tv)
+                    tv.tag = player
+                }
+                applyAspectLockMatrix(tv, videoW, videoH, lockAspect)
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+    }
 }
 
 @Composable

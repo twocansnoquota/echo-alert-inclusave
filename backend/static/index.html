@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=20261230pwa" />
   <link rel="stylesheet" href="./inclusave_tokens.css?v=20261231mc1" />
-  <link rel="stylesheet" href="./dual_feed.css?v=20261231v4" />
+  <link rel="stylesheet" href="./dual_feed.css?v=20270101v5" />
   <script src="./echo_auth.js"></script>
 </head>
 <body class="desktop-workbench">
@@ -69,11 +69,10 @@
     </div>
 
     <div class="dev-group">
-      <h3>Editorial Studio &amp; Alternate UIs</h3>
+      <h3>Mission Control &amp; Operations</h3>
+      <a class="dev-btn" href="./mission_control.html" target="_blank" style="background:linear-gradient(90deg,#059669,#0284c7);border-color:#5eead4">Open Mission Control CMS &rarr;</a>
       <a class="dev-btn" href="./alerts_hub.html" style="background:linear-gradient(90deg,#0284c7,#1d4ed8);border-color:#7dd3fc">Open Alerts Hub (5 Screens) &rarr;</a>
-      <a class="dev-btn" href="./p2.html" style="background:linear-gradient(90deg,#0284c7,#7c3aed);border-color:#7dd3fc">Open Learn &rarr;</a>
-      <a class="dev-btn" href="./campaigns.html" style="background:linear-gradient(90deg,#7c3aed,#0d9488);border-color:#c4b5fd">Build TTSL Campaigns (12 Screens) &rarr;</a>
-      <a class="dev-btn" href="./studio" target="_blank">Open Editorial CMS &rarr;</a>
+      <a class="dev-btn" href="./studio" target="_blank">Open Legacy Editorial HUD &rarr;</a>
       <button type="button" id="btn-emu-refresh" class="dev-btn secondary">Sync Live Feed</button>
     </div>
   </aside>
@@ -93,6 +92,24 @@
         <span class="sys-sim-chip">DEMO</span>
         <span>&#9679;&#9679;&#9679; 92%</span>
       </div>
+
+      <!-- Clean Pulsing Inclusave Splash Overlay (Zero extra words — logo pulses + exact wordmark & byline) -->
+      <div id="inclusave-splash" onclick="this.classList.add('splash-hide')" style="position:absolute;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 42%, rgba(14,165,233,0.28), rgba(2,5,11,0.98) 64%);cursor:pointer;transition:opacity 0.35s ease, visibility 0.35s ease;">
+        <style>
+          @keyframes inclusavePulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(34,211,238,0.35)); }
+            50% { transform: scale(1.095); filter: drop-shadow(0 0 26px rgba(34,211,238,0.72)); }
+          }
+          #inclusave-splash.splash-hide { opacity: 0; visibility: hidden; pointer-events: none; }
+          #inclusave-splash .splash-logo { width: 118px; height: auto; animation: inclusavePulse 1.64s ease-in-out infinite; }
+          #inclusave-splash .splash-wordmark { width: 78%; max-width: 248px; height: auto; }
+        </style>
+        <img class="splash-logo" src="./assets/brand/logo_inclusave_mark.png" alt="Inclusave Logo" />
+        <img class="splash-wordmark" src="./assets/brand/wordmark_inclusave_byline.png" alt="Inclusave News Safety Learn" />
+      </div>
+      <script>
+        setTimeout(function(){ var s = document.getElementById('inclusave-splash'); if (s) s.classList.add('splash-hide'); }, 2200);
+      </script>
 
       <!-- Screen Content Viewport -->
       <div id="app-viewport" class="app-viewport"></div>
@@ -123,7 +140,7 @@
           </span>
           <span>Alerts</span>
         </button>
-        <button type="button" class="bnav-item bnav-learn-item" data-tab="Learn" aria-label="Learn — Contextual Learning">
+        <button type="button" class="bnav-item bnav-learn-item" data-tab="Learn" aria-label="Learn — Contextual Learning" style="display:none">
           <span class="bnav-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M12 3L2 8.5l10 5.5 10-5.5L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6 10.8v5.4c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M22 9v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
           </span>

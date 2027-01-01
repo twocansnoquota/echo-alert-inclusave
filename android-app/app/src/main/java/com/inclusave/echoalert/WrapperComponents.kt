@@ -100,18 +100,21 @@ fun InlineVideoSurface(
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
-    val cleanBase = serverUrl.trimEnd('/')
-    val fullUrl = if (streamUrl.startsWith("http")) streamUrl else "$cleanBase$streamUrl"
+    val fullUrl = remember(streamUrl, serverUrl, InclusaveConfig.mediaCdnBaseUrl) {
+        InclusaveVideoCache.resolveStreamUrl(streamUrl, serverUrl)
+    }
     var streamErr by remember(fullUrl) { mutableStateOf<String?>(null) }
 
     val exoPlayer = remember(fullUrl) {
-        ExoPlayer.Builder(ctx).build().apply {
+        ExoPlayer.Builder(ctx)
+            .setMediaSourceFactory(InclusaveVideoCache.mediaSourceFactory(ctx))
+            .build().apply {
             repeatMode = if (isLooping) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             volume = if (muteAudio) 0f else 1f
             setMediaItem(MediaItem.fromUri(Uri.parse(fullUrl)))
             addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
-                    streamErr = "Stream unavailable (${error.errorCodeName}) — verify Server URL"
+                    streamErr = "Stream buffering (${error.errorCodeName}) — reconnecting..."
                 }
             })
             prepare()
@@ -158,13 +161,14 @@ fun InlineVideoSurface(
 
     Box(modifier = modifier.background(Color(0xFF04142B))) {
         if (streamErr == null) {
+            val lockAspect = InclusaveConfig.lockVideoAspectRatio
             key(fullUrl) {
                 AndroidView(
                     factory = { viewCtx ->
                         PlayerView(viewCtx).apply {
                             player = exoPlayer
                             useController = false
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            resizeMode = if (lockAspect) AspectRatioFrameLayout.RESIZE_MODE_FIT else AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                             isClickable = false
                             isFocusable = false
                             setOnLongClickListener { true }
@@ -172,21 +176,14 @@ fun InlineVideoSurface(
                     },
                     update = { pv ->
                         if (pv.player !== exoPlayer) pv.player = exoPlayer
+                        val desiredMode = if (lockAspect) AspectRatioFrameLayout.RESIZE_MODE_FIT else AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        if (pv.resizeMode != desiredMode) pv.resizeMode = desiredMode
                     },
                     modifier = Modifier.fillMaxSize()
                 )
             }
         } else {
-            if (fallbackSceneKind != null) {
-                LayerCSceneArt(fallbackSceneKind, Modifier.fillMaxSize())
-            } else {
-                Image(
-                    painter = painterResource(id = R.drawable.img_pip_tsl_indo_trini),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            InclusaveVideoWatermarkPlaceholder(Modifier.fillMaxSize())
             Text(
                 streamErr!!,
                 color = InclusaveTokens.WarnYellow,
@@ -237,7 +234,7 @@ fun ProtectedStreamVideoPlayer(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            LayerCSceneArt(story.sceneKind, Modifier.fillMaxSize())
+            InclusaveVideoWatermarkPlaceholder(Modifier.fillMaxSize())
         }
         // Top-most transparent Compose overlay captures tap-anywhere even over native PlayerView
         Box(
@@ -474,16 +471,23 @@ fun RegionalNewsMasthead(
                     .then(if (useCompactInline || isLandscape) Modifier.wrapContentWidth() else Modifier.weight(1f))
                     .alpha(if (focusDimmed) 0.28f else 1f)
                     .clickable { onLogoClick() },
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.p2_brand_lockup),
+                    painter = painterResource(id = R.drawable.logo_inclusave_mark),
+                    contentDescription = "Inclusave Logo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(if (isLandscape || collapsed) 26.dp else 36.dp)
+                )
+                Image(
+                    painter = painterResource(id = R.drawable.wordmark_inclusave_byline),
                     contentDescription = "Inclusave News Safety Learn — Return Home",
                     contentScale = ContentScale.Fit,
                     alignment = Alignment.CenterStart,
                     modifier = Modifier
-                        .height(if (isLandscape || collapsed) 26.dp else 36.dp)
-                        .widthIn(max = if (isLandscape) 128.dp else 166.dp)
+                        .height(if (isLandscape || collapsed) 24.dp else 32.dp)
+                        .widthIn(max = if (isLandscape) 104.dp else 132.dp)
                 )
             }
 
@@ -1038,17 +1042,39 @@ fun LeadStoryCard(
                     onLayoutModeChanged = onVideoStackedChanged,
                     modifier = Modifier.fillMaxSize()
                 )
-                Box(
+                Row(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xE0050D18))
-                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(999.dp))
-                        .clickable { onExitSideBySide() }
-                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                        .padding(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("✕ Exit Split-Screen", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    if (isLandscape) {
+                        val act = LocalContext.current as? android.app.Activity
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xE00A243D))
+                                .border(1.dp, InclusaveTokens.AccentCyan, RoundedCornerShape(999.dp))
+                                .clickable {
+                                    onExitSideBySide()
+                                    act?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                                }
+                                .padding(horizontal = 9.dp, vertical = 3.dp)
+                        ) {
+                            Text("⟳ Portrait", color = Color(0xFFE0F2FE), fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xE0050D18))
+                            .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(999.dp))
+                            .clickable { onExitSideBySide() }
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                    ) {
+                        Text("✕ Exit Split", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                 }
                 Row(
                     modifier = Modifier
@@ -1111,17 +1137,36 @@ fun LeadStoryCard(
                 }
             }
             if (useNormalSplit && isLandscape) {
-                Box(
+                val act = LocalContext.current as? android.app.Activity
+                Row(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xB80B101B))
-                        .border(1.dp, Color(0x4094A3B8), RoundedCornerShape(999.dp))
-                        .clickable { onEnterSideBySide() }
-                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("⤢ Split", color = Color(0xFFE2E8F0), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xD90A243D))
+                            .border(1.dp, InclusaveTokens.AccentCyan, RoundedCornerShape(999.dp))
+                            .clickable {
+                                act?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                            }
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                    ) {
+                        Text("⟳ Portrait", color = Color(0xFFE0F2FE), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xB80B101B))
+                            .border(1.dp, Color(0x4094A3B8), RoundedCornerShape(999.dp))
+                            .clickable { onEnterSideBySide() }
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                    ) {
+                        Text("⤢ Split", color = Color(0xFFE2E8F0), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             } else if (!useNormalSplit && signZoomMode != 2) {
                 Box(
@@ -1321,6 +1366,16 @@ fun LeadStoryCard(
                                     .background(Color(0xFFE2E8F0))
                             )
                         }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .border(1.2.dp, Color(0xFF94A3B8), RoundedCornerShape(4.dp))
+                            .clickable { onOpenStory(story) }
+                            .padding(horizontal = 5.dp, vertical = 1.5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("💬", fontSize = 10.sp)
                     }
                     Box(
                         modifier = Modifier

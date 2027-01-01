@@ -9,6 +9,7 @@
     layoutMode: "auto",   // "auto" | "horizontal" | "vertical"
     compareMode: false,   // Deprecated duplicate-video split; main stage always splits Subject + Signer
     clarityEnhanced: false,
+    lockAspect: (() => { try { return localStorage.getItem("inclusave.df.lockAspect") !== "0"; } catch { return true; } })(),
     ytMenuOpen: false,
     ytSubMenu: "root",    // "root" | "speed" | "layout" | "captions" | "sync" | "territory"
     territoryCode: "TT",
@@ -228,7 +229,7 @@
     const isNarrow = rect.width > 0 && rect.width < 460;
     const useVertical = dfState.layoutMode === "vertical" || (dfState.layoutMode === "auto" && (isPortraitViewport(stage) || isNarrow));
     stage.classList.toggle("df-vertical", useVertical);
-    if (knob) knob.innerHTML = useVertical ? "&#8597;" : "&harr;";
+    if (knob && !knob.querySelector(".df-knob-logo")) knob.innerHTML = '<img class="df-knob-logo" src="./assets/brand/logo_inclusave_mark.png" alt="" />';
 
     let pct = dfState.splitPct;
     if (!useVertical && rect.width > 0 && pct > 0 && pct < 100) {
@@ -287,7 +288,7 @@
 
     const useVertical = isPortraitViewport(wrap);
     wrap.classList.toggle("df-compare-vertical", useVertical);
-    if (knob) knob.innerHTML = useVertical ? "&#8597;" : "&harr;";
+    if (knob && !knob.querySelector(".df-knob-logo")) knob.innerHTML = '<img class="df-knob-logo" src="./assets/brand/logo_inclusave_mark.png" alt="" />';
 
     const pct = dfState.comparePct;
     if (useVertical) {
@@ -588,12 +589,13 @@
         </div>`;
     const dividerHtml = `
         <div class="df-divider" id="df-divider" tabindex="0" role="slider" aria-label="Split-screen ratio slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${dfState.splitPct}">
-          <span class="df-divider-knob">&harr;</span>
+          <span class="df-divider-knob"><img class="df-knob-logo" src="./assets/brand/logo_inclusave_mark.png" alt="" /></span>
         </div>`;
 
     const terr = getActiveTerritory();
+    const isAnyPlaying = !dfState.subjectPaused || !dfState.signerPaused;
     const stageInner = `
-      <div class="df-stage ${dfState.clarityEnhanced ? "df-clarity-on" : ""}" id="df-stage">
+      <div class="df-stage ${dfState.clarityEnhanced ? "df-clarity-on" : ""} ${dfState.lockAspect ? "" : "df-aspect-fill"} ${isAnyPlaying ? "df-playing" : ""}" id="df-stage">
         ${dfState.topPane === "signer" ? signPaneHtml + dividerHtml + subjPaneHtml : subjPaneHtml + dividerHtml + signPaneHtml}
         <div class="df-drag-hint">${portrait ? "&#8597; Drag divider &middot; Tap badge to swap" : "&larr; Drag divider &middot; Tap badge to swap &rarr;"}</div>
       </div>
@@ -607,6 +609,7 @@
           <button type="button" class="df-yt-row" onclick="window.dfYtSub('captions')"><span>Captions (CC)</span><em>${ccOn ? `${dfState.captionTrack.toUpperCase()} &middot; ${dfState.captionSize.toUpperCase()}` : "Off"} &rsaquo;</em></button>
           <button type="button" class="df-yt-row" onclick="window.dfYtSub('sync')"><span>Sign sync offset</span><em>${dfState.syncOffsetMs}ms &rsaquo;</em></button>
           <button type="button" class="df-yt-row" onclick="window.dfYtSub('territory')"><span>Territory &amp; XML</span><em>${terr.flag} ${terr.sign} &rsaquo;</em></button>
+          <button type="button" class="df-yt-row" onclick="window.dfToggleAspectLock()"><span>Aspect lock (HD)</span><em>${dfState.lockAspect ? "Locked (No Stretch)" : "Fill / Stretch"}</em></button>
           <button type="button" class="df-yt-row" onclick="window.dfToggleClarity()"><span>Clarity (Upres)</span><em>${dfState.clarityEnhanced ? "HD+ On" : "Standard"}</em></button>
           <button type="button" class="df-yt-row" onclick="window.dfToggleCinema()"><span>Cinema mode</span><em>${dfState.cinemaMode ? "On" : "Off"}</em></button>
         ` : dfState.ytSubMenu === "speed" ? `
@@ -828,11 +831,8 @@
       ${mast}
       <div class="df-story-shell">
         <div class="df-top-actions">
-          <button type="button" class="df-pill-btn" onclick="window.dfExitToHome()">&larr; Back</button>
-          <div class="df-btn-grp">
-            <a class="df-pill-btn" href="${esc(urlOf(`/p2.html?story=${encodeURIComponent(s.story_id)}`))}">&#127891; Study Sign</a>
-            <button type="button" class="df-pill-btn ${isSaved ? "active" : ""}" onclick="window.toggleSave('${esc(s.story_id)}', ${isSaved})">${isSaved ? "Saved &#10003;" : "Save"}</button>
-          </div>
+          <button type="button" class="df-pill-btn" onclick="window.dfExitToHome()" aria-label="Back" title="Back" style="font-size:1rem;padding:0.32rem 0.72rem;">&larr;</button>
+          <img src="./assets/brand/logo_inclusave_mark.png" alt="Inclusave" style="height:26px;width:26px;object-fit:contain;" />
         </div>
 
         ${renderPlayerHtml(s)}
@@ -962,6 +962,13 @@
     dfState.playbackRate = Number(sp) || 1.0;
     dfState.ytSubMenu = "root";
     paintDualFeedView();
+  };
+  window.dfToggleAspectLock = () => {
+    dfState.lockAspect = !dfState.lockAspect;
+    try { localStorage.setItem("inclusave.df.lockAspect", dfState.lockAspect ? "1" : "0"); } catch {}
+    const stg = document.getElementById("df-stage");
+    if (stg) stg.classList.toggle("df-aspect-fill", !dfState.lockAspect);
+    rerenderPlayerPreserveTime();
   };
   window.dfToggleClarity = () => {
     dfState.clarityEnhanced = !dfState.clarityEnhanced;
@@ -1349,7 +1356,7 @@
         rightEl.style.flex = "1 1 0%";
         const div = document.createElement("div");
         div.className = "df-divider df-ext-divider";
-        div.innerHTML = '<span class="df-divider-knob">&harr;</span>';
+        div.innerHTML = '<span class="df-divider-knob"><img class="df-knob-logo" src="./assets/brand/logo_inclusave_mark.png" alt="" /></span>';
         grid.insertBefore(div, rightEl);
         attachSharedSliderDrag(div, grid, {
           onChange: (pct) => {

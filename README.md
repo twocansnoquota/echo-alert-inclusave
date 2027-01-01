@@ -42,12 +42,8 @@ Deaf and Hard-of-Hearing (DHH) citizens in Trinidad & Tobago face acute barriers
 - **Solution Brief (≤ 3 Pages):** [docs/solution-brief.pdf](docs/solution-brief.pdf)
 - **Technical Note:** [docs/technical-note.md](docs/technical-note.md)
 - **Responsible AI & Inclusion Statement:** [docs/responsible-ai.md](docs/responsible-ai.md)
-- **Hard-Code, Security & Ambient AI Privacy Audit:** [docs/INCLUSAVE_HARDCODE_SECURITY_AUDIT.md](docs/INCLUSAVE_HARDCODE_SECURITY_AUDIT.md)
-- **Device Battery & Efficiency Telemetry Baseline:** [docs/DEVICE_EFFICIENCY_TELEMETRY_BASELINE.md](docs/DEVICE_EFFICIENCY_TELEMETRY_BASELINE.md)
-- **Adversarial Backend Security Audit:** [docs/ADVERSARIAL_BACKEND_AUDIT_REPORT.md](docs/ADVERSARIAL_BACKEND_AUDIT_REPORT.md)
-- **Localization & XML Language Pack Guide:** [docs/LOCALIZATION_GUIDE.md](docs/LOCALIZATION_GUIDE.md)
-- **User Manual:** [docs/ECHO_ALERT_USER_MANUAL.md](docs/ECHO_ALERT_USER_MANUAL.md)
 - **Third-Party Dependencies & Licences:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+- **Code & Documentation Licenses:** [LICENSE](LICENSE) (Apache 2.0) · [LICENSE-DOCS](LICENSE-DOCS) (CC BY 4.0)
 
 ---
 

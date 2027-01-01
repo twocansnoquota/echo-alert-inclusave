@@ -187,6 +187,12 @@ fun AlertsHubScreen(
                     tint = Color(0xFFE2E8F0),
                     modifier = Modifier.size(22.dp).clickable { selectedAdvisory = null }
                 )
+                Image(
+                    painter = painterResource(id = R.drawable.logo_inclusave_mark),
+                    contentDescription = "Inclusave",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(24.dp)
+                )
                 Text(
                     adv.headerTitle,
                     color = Color(0xFFF8FAFC),
@@ -435,13 +441,21 @@ fun AlertsHubScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                "Alerts",
-                color = Color(0xFFF8FAFC),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.35).sp
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Image(
+                    painter = painterResource(id = R.drawable.logo_inclusave_mark),
+                    contentDescription = "Inclusave",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(26.dp)
+                )
+                Text(
+                    "Alerts",
+                    color = Color(0xFFF8FAFC),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.35).sp
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier

@@ -2,36 +2,35 @@ package com.inclusave.echoalert
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 /**
- * Sleek Cinematic Opening Splash Sequence for Inclusave (v2.0.0-cinematic).
- * - Deep twilight navy canvas with luminous cyan/teal concentric radar pulse rings
- * - Active territory flag + native Sign Language badge + WCAG 2.2 AAA indicator
- * - Honors `reduced_motion` accessibility preference and allows instant tap-to-enter
+ * Clean Minimalist Opening Splash Screen for Inclusave.
+ * - Zero extra copy: ONLY the pulsing Inclusave emblem + exact Inclusave™ / News • Safety • Learn wordmark & byline.
+ * - Honors `reduced_motion` accessibility preference and supports instant tap-to-enter.
  */
 @Composable
 fun InclusaveSplashOverlay(
@@ -43,120 +42,97 @@ fun InclusaveSplashOverlay(
         ctx.getSharedPreferences("inclusave_a11y_prefs", Context.MODE_PRIVATE)
             .getBoolean("reduced_motion", false)
     }
-    val territory = LanguagePackManager.activeTerritory()
     var visible by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
-        delay(if (reducedMotion) 550L else 1550L)
+        delay(if (reducedMotion) 700L else 2200L)
         visible = false
-        delay(if (reducedMotion) 50L else 280L)
+        delay(if (reducedMotion) 60L else 320L)
         onFinished()
     }
 
+    val pulseTransition = rememberInfiniteTransition(label = "inclusaveLogoPulse")
+    val logoScale by pulseTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = if (reducedMotion) 1.0f else 1.095f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 820, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "logoScale"
+    )
+    val glowAlpha by pulseTransition.animateFloat(
+        initialValue = 0.24f,
+        targetValue = if (reducedMotion) 0.28f else 0.56f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 820, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowAlpha"
+    )
+
     AnimatedVisibility(
         visible = visible,
-        exit = fadeOut(animationSpec = tween(durationMillis = if (reducedMotion) 40 else 260))
+        exit = fadeOut(animationSpec = tween(durationMillis = if (reducedMotion) 60 else 300))
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(InclusaveDesignTokens.CanvasAmbientBrush)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF010308), Color(0xFF050B16), Color(0xFF010308))
+                    )
+                )
                 .clickable {
                     visible = false
                     onFinished()
                 },
             contentAlignment = Alignment.Center
         ) {
-            // Subtle concentric radar & twilight ambient rings
+            // Soft radial ambient glow pulsing behind the Inclusave emblem
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val c = Offset(size.width * 0.5f, size.height * 0.44f)
+                val c = Offset(size.width * 0.5f, size.height * 0.43f)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color(0x331AD1A8), Color(0x142CC8F2), Color.Transparent),
+                        colors = listOf(
+                            Color(0xFF0EA5E9).copy(alpha = glowAlpha),
+                            Color(0xFF22D3EE).copy(alpha = glowAlpha * 0.35f),
+                            Color.Transparent
+                        ),
                         center = c,
-                        radius = size.minDimension * 0.72f
+                        radius = size.minDimension * 0.46f
                     ),
                     center = c,
-                    radius = size.minDimension * 0.72f
+                    radius = size.minDimension * 0.46f
                 )
-                listOf(0.20f, 0.34f, 0.48f, 0.62f).forEach { frac ->
-                    drawCircle(
-                        color = Color(0x1E2CC8F2),
-                        radius = size.minDimension * frac,
-                        center = c,
-                        style = Stroke(width = 1.4f)
-                    )
-                }
             }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.padding(horizontal = 28.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.padding(horizontal = 36.dp)
             ) {
-                // 4-Layer Glassmorphic Brand Emblem
-                Box(
+                // Pulsing Official Inclusave 3-Figure Emblem
+                Image(
+                    painter = painterResource(id = R.drawable.logo_inclusave_mark),
+                    contentDescription = "Inclusave Logo",
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(86.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(InclusaveDesignTokens.AccentTeal, InclusaveDesignTokens.AccentCyan, InclusaveDesignTokens.AccentBlue)
-                            )
-                        )
-                        .border(1.5.dp, Color(0x66FFFFFF), RoundedCornerShape(24.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "In",
-                        color = InclusaveDesignTokens.TextInverse,
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-1.5).sp
-                    )
-                }
+                        .size(136.dp)
+                        .graphicsLayer {
+                            scaleX = logoScale
+                            scaleY = logoScale
+                        }
+                )
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Inclusave",
-                        color = InclusaveDesignTokens.TextPrimary,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.8).sp
-                    )
-                    Text(
-                        text = "Precision Civic Media & Life-Safety",
-                        color = InclusaveDesignTokens.TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                // Active Territory & Sign Language Glass Pill
-                Row(
+                // Exact Inclusave™ Wordmark & News • Safety • Learn Byline
+                Image(
+                    painter = painterResource(id = R.drawable.wordmark_inclusave_byline),
+                    contentDescription = "Inclusave News Safety Learn",
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(InclusaveDesignTokens.SurfaceGlass)
-                        .border(1.dp, InclusaveDesignTokens.SpecularCardBorderBrush, RoundedCornerShape(999.dp))
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(InclusaveDesignTokens.AccentEmerald))
-                    Text(
-                        text = "${territory.flag} ${territory.signLangCode} · Echo Alert Ready · WCAG AAA",
-                        color = InclusaveDesignTokens.TextPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "v2.0.0-cinematic · Tap anywhere to enter",
-                    color = InclusaveDesignTokens.TextTertiary,
-                    fontSize = 10.5.sp
+                        .fillMaxWidth(0.80f)
+                        .heightIn(min = 72.dp, max = 112.dp)
                 )
             }
         }
